@@ -329,7 +329,7 @@ function WorkerInstallSection({ token }: { token?: string }) {
     consentimiento?.estado === "aceptado" || consentimiento?.estado === "no_requerido";
 
   const status = statusQuery.data;
-  const installerUrl = `${API_URL}/downloads/instalador-worker-marketplace-v9.exe`;
+  const installerUrl = `${API_URL}/downloads/instalador-worker-marketplace-v10.exe`;
 
   return (
     <div className="mt-3 space-y-2.5 rounded-lg border border-[var(--pa-border)] bg-[var(--pa-bg-alt)] p-3">
