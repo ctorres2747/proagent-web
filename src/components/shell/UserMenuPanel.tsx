@@ -35,7 +35,11 @@ export function UserMenuPanel({
     staleTime: 5 * 60_000,
   });
   const items = consentimiento?.esOwnerSoporte
-    ? [...USER_MENU_ITEMS, { label: "Soporte · Flota", path: "/soporte" }]
+    ? [
+        ...USER_MENU_ITEMS,
+        { label: "Soporte · Flota", path: "/soporte" },
+        { label: "WhatsApp · Pruebas", path: "/whatsapp-pruebas" },
+      ]
     : USER_MENU_ITEMS;
 
   return (
