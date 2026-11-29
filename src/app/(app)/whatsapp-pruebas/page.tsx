@@ -1,0 +1,413 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { useAuth } from "@/features/auth/AuthProvider";
+import { ApiError } from "@/services/http/client";
+import {
+  whatsappPruebasService,
+  type CategoriaPlantilla,
+  type PlantillaWhatsApp,
+} from "@/services/http/whatsappPruebas";
+
+/** WhatsApp · Pruebas (épica 071, fase 0b). Envía un mensaje y crea
+ * plantillas desde ProAgent con la cuenta de prueba de Meta: es lo que
+ * muestran los dos videos de la revisión de la app. Solo la cuenta Owner. */
+
+const inputClass =
+  "w-full rounded-lg border border-[var(--pa-border)] bg-white px-3 py-2 text-[13px] text-[var(--pa-ink)] focus:border-[var(--pa-navy)] focus:outline-none";
+const labelClass = "mb-1 block text-[12px] font-semibold text-[var(--pa-ink)]";
+const botonClass =
+  "rounded-lg bg-[var(--pa-navy)] px-4 py-2 text-[13px] font-bold text-white hover:bg-[var(--pa-navy-hover)] disabled:opacity-60";
+
+const ESTADOS: Record<string, string> = {
+  APPROVED: "Aprobada",
+  PENDING: "En revisión",
+  REJECTED: "Rechazada",
+  PAUSED: "Pausada",
+  DISABLED: "Desactivada",
+};
+
+function mensajeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return "Error inesperado";
+}
+
+function contarVariables(cuerpo: string): number {
+  const numeros = new Set(Array.from(cuerpo.matchAll(/\{\{(\d+)\}\}/g), (m) => m[1]));
+  return numeros.size;
+}
+
+function Resultado({ ok, error }: { ok: string | null; error: string | null }) {
+  if (ok) {
+    return (
+      <p role="status" className="rounded-lg bg-[var(--pa-success-bg)] px-3 py-2 text-[12px] text-[var(--pa-ink)]">
+        {ok}
+      </p>
+    );
+  }
+  if (error) {
+    return (
+      <p role="alert" className="rounded-lg bg-[var(--pa-danger-bg)] px-3 py-2 text-[12px] text-[var(--pa-danger)]">
+        {error}
+      </p>
+    );
+  }
+  return null;
+}
+
+function EnviarMensaje({ token, plantillas }: { token?: string; plantillas: PlantillaWhatsApp[] }) {
+  const [numero, setNumero] = useState("");
+  const [tipo, setTipo] = useState<"texto" | "plantilla">("texto");
+  const [texto, setTexto] = useState("Hola, este es un mensaje enviado desde ProAgent.");
+  const [plantillaSel, setPlantillaSel] = useState("");
+  const [parametros, setParametros] = useState<string[]>([]);
+  const [ok, setOk] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const aprobadas = plantillas.filter((p) => p.estado === "APPROVED" && p.nombre);
+  const elegida = aprobadas.find((p) => `${p.nombre}|${p.idioma}` === plantillaSel) ?? null;
+  const nVariables = elegida?.cuerpo ? contarVariables(elegida.cuerpo) : 0;
+
+  const enviar = useMutation({
+    mutationFn: () =>
+      tipo === "texto"
+        ? whatsappPruebasService.enviarTexto(numero, texto, token)
+        : whatsappPruebasService.enviarPlantilla(
+            numero,
+            elegida?.nombre ?? "",
+            elegida?.idioma ?? "es",
+            parametros.slice(0, nVariables),
+            token,
+          ),
+    onMutate: () => {
+      setOk(null);
+      setError(null);
+    },
+    onSuccess: () => setOk("Mensaje enviado. Revisa el WhatsApp del destinatario."),
+    onError: (e) => setError(mensajeError(e)),
+  });
+
+  const puedeEnviar =
+    numero.trim().length >= 7 && (tipo === "texto" ? texto.trim().length > 0 : Boolean(elegida));
+
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Enviar un mensaje</h2>
+      <p className="mt-1 text-[12px] text-[var(--pa-muted)]">
+        Un texto libre solo llega si el destinatario le escribió al número en las últimas 24 horas.
+        Fuera de esa ventana, usa una plantilla aprobada.
+      </p>
+      <form
+        className="mt-4 space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (puedeEnviar) enviar.mutate();
+        }}
+      >
+        <div>
+          <label htmlFor="wa-numero" className={labelClass}>
+            Número de destino (con indicativo)
+          </label>
+          <input
+            id="wa-numero"
+            className={inputClass}
+            inputMode="tel"
+            placeholder="57 300 123 4567"
+            value={numero}
+            onChange={(e) => setNumero(e.target.value)}
+          />
+        </div>
+        <fieldset>
+          <legend className={labelClass}>Tipo de mensaje</legend>
+          <div className="flex gap-4 text-[13px] text-[var(--pa-ink)]">
+            <label className="flex items-center gap-2">
+              <input type="radio" name="wa-tipo" checked={tipo === "texto"} onChange={() => setTipo("texto")} />
+              Texto
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="wa-tipo"
+                checked={tipo === "plantilla"}
+                onChange={() => setTipo("plantilla")}
+              />
+              Plantilla aprobada
+            </label>
+          </div>
+        </fieldset>
+        {tipo === "texto" ? (
+          <div>
+            <label htmlFor="wa-texto" className={labelClass}>
+              Mensaje
+            </label>
+            <textarea
+              id="wa-texto"
+              rows={4}
+              className={inputClass}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="wa-plantilla" className={labelClass}>
+                Plantilla
+              </label>
+              <select
+                id="wa-plantilla"
+                className={inputClass}
+                value={plantillaSel}
+                onChange={(e) => {
+                  setPlantillaSel(e.target.value);
+                  setParametros([]);
+                }}
+              >
+                <option value="">Elige una plantilla</option>
+                {aprobadas.map((p) => (
+                  <option key={`${p.nombre}|${p.idioma}`} value={`${p.nombre}|${p.idioma}`}>
+                    {p.nombre} ({p.idioma})
+                  </option>
+                ))}
+              </select>
+              {aprobadas.length === 0 ? (
+                <p className="mt-1 text-[11px] text-[var(--pa-muted)]">No hay plantillas aprobadas todavía.</p>
+              ) : null}
+            </div>
+            {elegida?.cuerpo ? (
+              <p className="rounded-lg bg-[var(--pa-bg)] px-3 py-2 text-[12px] text-[var(--pa-ink)]">{elegida.cuerpo}</p>
+            ) : null}
+            {Array.from({ length: nVariables }, (_, i) => (
+              <div key={i}>
+                <label htmlFor={`wa-param-${i}`} className={labelClass}>
+                  {`Valor de {{${i + 1}}}`}
+                </label>
+                <input
+                  id={`wa-param-${i}`}
+                  className={inputClass}
+                  value={parametros[i] ?? ""}
+                  onChange={(e) => {
+                    const nuevos = [...parametros];
+                    nuevos[i] = e.target.value;
+                    setParametros(nuevos);
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+        <button type="submit" className={botonClass} disabled={!puedeEnviar || enviar.isPending}>
+          {enviar.isPending ? "Enviando…" : "Enviar mensaje"}
+        </button>
+        <Resultado ok={ok} error={error} />
+      </form>
+    </section>
+  );
+}
+
+function CrearPlantilla({ token }: { token?: string }) {
+  const queryClient = useQueryClient();
+  const [nombre, setNombre] = useState("confirmacion_visita");
+  const [categoria, setCategoria] = useState<CategoriaPlantilla>("UTILITY");
+  const [idioma, setIdioma] = useState("es");
+  const [cuerpo, setCuerpo] = useState("Hola {{1}}, te confirmamos la visita al inmueble el {{2}}. Proinversores.");
+  const [ejemplos, setEjemplos] = useState<string[]>(["Ana", "viernes a las 10 a. m."]);
+  const [ok, setOk] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const nVariables = contarVariables(cuerpo);
+
+  const crear = useMutation({
+    mutationFn: () =>
+      whatsappPruebasService.crearPlantilla(
+        { nombre, categoria, idioma, cuerpo, ejemplos: ejemplos.slice(0, nVariables) },
+        token,
+      ),
+    onMutate: () => {
+      setOk(null);
+      setError(null);
+    },
+    onSuccess: (p) => {
+      setOk(`Plantilla "${p.nombre}" creada. Estado: ${ESTADOS[p.estado ?? ""] ?? p.estado ?? "—"}.`);
+      queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-plantillas"] });
+    },
+    onError: (e) => setError(mensajeError(e)),
+  });
+
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Crear una plantilla</h2>
+      <p className="mt-1 text-[12px] text-[var(--pa-muted)]">
+        Meta revisa cada plantilla antes de poder usarla. Las variables se escriben {"{{1}}"}, {"{{2}}"}…
+        y cada una necesita un ejemplo.
+      </p>
+      <form
+        className="mt-4 space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          crear.mutate();
+        }}
+      >
+        <div>
+          <label htmlFor="wa-tpl-nombre" className={labelClass}>
+            Nombre (minúsculas, números y _)
+          </label>
+          <input
+            id="wa-tpl-nombre"
+            className={inputClass}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="wa-tpl-categoria" className={labelClass}>
+              Categoría
+            </label>
+            <select
+              id="wa-tpl-categoria"
+              className={inputClass}
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value as CategoriaPlantilla)}
+            >
+              <option value="UTILITY">Utilidad</option>
+              <option value="MARKETING">Marketing</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="wa-tpl-idioma" className={labelClass}>
+              Idioma
+            </label>
+            <select id="wa-tpl-idioma" className={inputClass} value={idioma} onChange={(e) => setIdioma(e.target.value)}>
+              <option value="es">Español</option>
+              <option value="es_CO">Español (Colombia)</option>
+              <option value="en_US">Inglés (EE. UU.)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label htmlFor="wa-tpl-cuerpo" className={labelClass}>
+            Texto
+          </label>
+          <textarea
+            id="wa-tpl-cuerpo"
+            rows={4}
+            className={inputClass}
+            value={cuerpo}
+            onChange={(e) => setCuerpo(e.target.value)}
+          />
+        </div>
+        {Array.from({ length: nVariables }, (_, i) => (
+          <div key={i}>
+            <label htmlFor={`wa-tpl-ej-${i}`} className={labelClass}>
+              {`Ejemplo de {{${i + 1}}}`}
+            </label>
+            <input
+              id={`wa-tpl-ej-${i}`}
+              className={inputClass}
+              value={ejemplos[i] ?? ""}
+              onChange={(e) => {
+                const nuevos = [...ejemplos];
+                nuevos[i] = e.target.value;
+                setEjemplos(nuevos);
+              }}
+            />
+          </div>
+        ))}
+        <button type="submit" className={botonClass} disabled={crear.isPending || !nombre || !cuerpo.trim()}>
+          {crear.isPending ? "Creando…" : "Crear plantilla"}
+        </button>
+        <Resultado ok={ok} error={error} />
+      </form>
+    </section>
+  );
+}
+
+function ListaPlantillas({ plantillas, cargando }: { plantillas: PlantillaWhatsApp[]; cargando: boolean }) {
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Plantillas de la cuenta</h2>
+      {cargando ? (
+        <p className="mt-2 text-[12px] text-[var(--pa-muted)]">Cargando…</p>
+      ) : plantillas.length === 0 ? (
+        <p className="mt-2 text-[12px] text-[var(--pa-muted)]">Todavía no hay plantillas.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-[var(--pa-border)]">
+          {plantillas.map((p) => (
+            <li key={p.id ?? `${p.nombre}|${p.idioma}`} className="py-2">
+              <p className="text-[13px] font-semibold text-[var(--pa-ink)]">
+                {p.nombre} <span className="font-normal text-[var(--pa-muted)]">· {p.idioma} · {p.categoria}</span>
+              </p>
+              <p className="text-[12px] text-[var(--pa-muted)]">{ESTADOS[p.estado ?? ""] ?? p.estado}</p>
+              {p.cuerpo ? <p className="mt-1 break-words text-[12px] text-[var(--pa-ink)]">{p.cuerpo}</p> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default function WhatsAppPruebasPage() {
+  const { token } = useAuth();
+  const tk = token ?? undefined;
+  const estado = useQuery({
+    queryKey: ["whatsapp-pruebas-estado"],
+    queryFn: () => whatsappPruebasService.estado(tk),
+    retry: false,
+  });
+  const listo = estado.data?.configurado === true;
+  const plantillas = useQuery({
+    queryKey: ["whatsapp-pruebas-plantillas"],
+    queryFn: () => whatsappPruebasService.plantillas(tk),
+    enabled: listo,
+  });
+
+  if (estado.isError) {
+    const status = estado.error instanceof ApiError ? estado.error.status : 0;
+    return (
+      <p className="text-[13px] text-[var(--pa-muted)]">
+        {status === 404
+          ? "La pantalla de pruebas de WhatsApp está apagada en el servidor (WHATSAPP_PRUEBAS_ENABLED)."
+          : status === 403
+            ? "Esta sección es solo para la cuenta Owner."
+            : "No se pudo cargar la pantalla de pruebas de WhatsApp."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-3xl">
+      <header className="mb-6">
+        <h1 className="text-[22px] font-extrabold text-[var(--pa-ink)]">WhatsApp · Pruebas</h1>
+        <p className="mt-1 text-[13px] text-[var(--pa-muted)]">
+          Envía mensajes y crea plantillas desde ProAgent con la cuenta de WhatsApp conectada.
+        </p>
+      </header>
+      {estado.isLoading ? (
+        <p className="text-[13px] text-[var(--pa-muted)]">Cargando…</p>
+      ) : !listo ? (
+        <p className="rounded-lg bg-[var(--pa-warning-bg)] px-3 py-2 text-[13px] text-[var(--pa-ink)]">
+          Falta configurar en el servidor: {estado.data?.faltan.join(", ")}.
+        </p>
+      ) : (
+        <div className="space-y-6">
+          <p className="text-[13px] text-[var(--pa-ink)]">
+            Número que envía:{" "}
+            <strong>{estado.data?.numero?.numero ?? "—"}</strong>
+            {estado.data?.numero?.nombre_verificado ? ` · ${estado.data.numero.nombre_verificado}` : ""}
+          </p>
+          {estado.data?.error ? (
+            <p role="alert" className="text-[12px] text-[var(--pa-danger)]">
+              Meta respondió: {estado.data.error}
+            </p>
+          ) : null}
+          <EnviarMensaje token={tk} plantillas={plantillas.data?.plantillas ?? []} />
+          <CrearPlantilla token={tk} />
+          <ListaPlantillas plantillas={plantillas.data?.plantillas ?? []} cargando={plantillas.isLoading} />
+        </div>
+      )}
+    </div>
+  );
+}
