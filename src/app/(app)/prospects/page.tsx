@@ -16,6 +16,7 @@ import {
   prospectRelativeTimeStyle,
 } from "@/lib/formatRelativeTime";
 import { Toast } from "@/components/Toast";
+import { WhatsAppPorConfirmar } from "@/features/prospects/WhatsAppPorConfirmar";
 
 const TABS: { id: ProspectTab; label: string }[] = [
   { id: "new", label: "Sin revisar" },
@@ -245,6 +246,12 @@ export default function ProspectsPage() {
       <p className="mt-1 text-[13px] text-[var(--pa-muted)]">
         Llegan automáticamente desde los portales. Califícalos para pasarlos a Clientes.
       </p>
+
+      <WhatsAppPorConfirmar
+        token={token ?? undefined}
+        onResuelto={(message) => setToast({ message })}
+        onError={(message) => setToast({ message, type: "error" })}
+      />
 
       <div className="mt-6 flex flex-wrap gap-2">
         {TABS.map((t) => {

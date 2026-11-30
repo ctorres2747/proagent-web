@@ -50,10 +50,18 @@ export interface ConversacionWhatsApp {
   prospecto_id: number | null;
   cliente_id: number | null;
   lead_id: number | null;
+  /** Quién escribió primero. El bot nunca entra si fue el asesor. */
+  iniciada_por: "asesor" | "comprador" | null;
 }
 
 /** Cómo entró el número al CRM (backend/whatsapp_crm.py). */
-export type ClasificacionConversacion = "prospecto" | "cliente" | "propietario" | "excluido" | "sin_dueno";
+export type ClasificacionConversacion =
+  | "prospecto"
+  | "cliente"
+  | "propietario"
+  | "excluido"
+  | "sin_dueno"
+  | "por_confirmar";
 
 export interface ExclusionWhatsApp {
   id: number;
@@ -131,6 +139,20 @@ export const whatsappPruebasService = {
 
   quitarExclusion: (id: number, token?: string) =>
     apiFetch<{ ok: boolean }>(`/api/web/whatsapp/pruebas/exclusiones/${id}`, { method: "DELETE", token }),
+
+  /** Los mismos botones del aviso "por confirmar" de Prospectos. */
+  esComprador: (conversacionId: number, token?: string) =>
+    apiFetch<Record<string, unknown>>(`/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/comprador`, {
+      method: "POST",
+      token,
+    }),
+
+  noEsComprador: (conversacionId: number, token?: string) =>
+    apiFetch<{ ok: boolean }>(`/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/excluir`, {
+      method: "POST",
+      token,
+      body: { motivo: null },
+    }),
 
   crearPlantilla: (
     datos: { nombre: string; categoria: CategoriaPlantilla; idioma: string; cuerpo: string; ejemplos: string[] },

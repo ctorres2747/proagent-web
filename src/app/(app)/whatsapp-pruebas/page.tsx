@@ -355,7 +355,48 @@ const CLASIFICACION: Record<ClasificacionConversacion, { etiqueta: string; class
   propietario: { etiqueta: "Propietario (captación)", className: "bg-[var(--pa-warning-bg)] text-[var(--pa-ink)]" },
   excluido: { etiqueta: "Excluido", className: "bg-[var(--pa-bg)] text-[var(--pa-muted)]" },
   sin_dueno: { etiqueta: "Sin asesor dueño", className: "bg-[var(--pa-danger-bg)] text-[var(--pa-danger)]" },
+  por_confirmar: { etiqueta: "Por confirmar", className: "bg-[var(--pa-warning-bg)] text-[var(--pa-ink)]" },
 };
+
+/** "Es comprador" / "No es comprador" de una conversación que empezó el
+ * asesor (los mismos botones del aviso en Prospectos). */
+function ResolverPorConfirmar({ conversacionId, token }: { conversacionId: number; token?: string }) {
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const resolver = useMutation({
+    mutationFn: (comprador: boolean) =>
+      comprador
+        ? whatsappPruebasService.esComprador(conversacionId, token)
+        : whatsappPruebasService.noEsComprador(conversacionId, token),
+    onSuccess: () => {
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-conversaciones"] });
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-exclusiones"] });
+    },
+    onError: (e) => setError(mensajeError(e)),
+  });
+  return (
+    <div className="mb-3 rounded-lg bg-[var(--pa-warning-bg)] p-3">
+      <p className="text-[12px] text-[var(--pa-ink)]">
+        El asesor escribió primero a un número desconocido. ¿Es comprador? (Andreina lo ve como aviso en Prospectos.)
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" className={botonClass} disabled={resolver.isPending} onClick={() => resolver.mutate(true)}>
+          Es comprador
+        </button>
+        <button
+          type="button"
+          className="rounded-lg border border-[var(--pa-border)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--pa-ink)] disabled:opacity-60"
+          disabled={resolver.isPending}
+          onClick={() => resolver.mutate(false)}
+        >
+          No es comprador
+        </button>
+      </div>
+      {error ? <p className="mt-2 text-[12px] text-[var(--pa-danger)]">{error}</p> : null}
+    </div>
+  );
+}
 
 function EtiquetaClasificacion({ valor }: { valor: ClasificacionConversacion | null }) {
   if (!valor) return null;
@@ -440,6 +481,9 @@ function MensajesRecibidos({ token }: { token?: string }) {
               </button>
               {abierta === c.id ? (
                 <div className="mt-3">
+                  {c.clasificacion === "por_confirmar" ? (
+                    <ResolverPorConfirmar conversacionId={c.id} token={token} />
+                  ) : null}
                   <MensajesConversacion conversacionId={c.id} token={token} />
                 </div>
               ) : null}
