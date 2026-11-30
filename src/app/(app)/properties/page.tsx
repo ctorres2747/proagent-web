@@ -450,6 +450,7 @@ export default function PropertiesPage() {
       {wasiImportOpen ? (
         <WasiImportModal
           token={token ?? undefined}
+          viewAsAgenteId={viewAgenteId}
           onClose={() => setWasiImportOpen(false)}
         />
       ) : null}

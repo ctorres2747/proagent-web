@@ -9,18 +9,20 @@ import type { WasiInventoryItem } from "@/services/interfaces/wasiImport";
 
 export function WasiImportModal({
   token,
+  viewAsAgenteId,
   onClose,
 }: {
   token?: string;
+  viewAsAgenteId?: string | null;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [fotos, setFotos] = useState(true);
+  const [fotos, setFotos] = useState(false);
 
   const previewQuery = useQuery({
-    queryKey: ["wasi-inventory"],
-    queryFn: () => wasiImportService.preview(token),
+    queryKey: ["wasi-inventory", viewAsAgenteId ?? "self"],
+    queryFn: () => wasiImportService.preview(token, viewAsAgenteId ?? undefined),
   });
 
   const items = previewQuery.data?.items ?? [];
@@ -32,7 +34,11 @@ export function WasiImportModal({
 
   const importMutation = useMutation({
     mutationFn: () =>
-      wasiImportService.importBatch([...selected], { fotos }, token),
+      wasiImportService.importBatch(
+        [...selected],
+        { fotos, viewAsAgenteId: viewAsAgenteId ?? undefined },
+        token,
+      ),
     onSuccess: async () => {
       setSelected(new Set());
       await queryClient.invalidateQueries({ queryKey: ["wasi-inventory"] });
@@ -82,7 +88,8 @@ export function WasiImportModal({
             </h3>
             <p className="mt-0.5 text-[12px] text-[var(--pa-muted)]">
               Crea fichas locales. No republica ni oculta avisos en WASI.
-              Máximo {maxLote} por lote.
+              Máximo {maxLote} por lote. Traer fotos puede tardar varios
+              minutos; déjalo apagado si el lote es grande.
             </p>
           </div>
           <button
@@ -151,8 +158,11 @@ export function WasiImportModal({
         {importMutation.isSuccess ? (
           <p className="px-5 pb-2 text-[12px] font-semibold text-[var(--pa-accent)]">
             {importMutation.data.created} fichas nuevas
-            {importMutation.data.skipped
-              ? ` · ${importMutation.data.skipped} ya existían o se omitieron`
+            {importMutation.data.already
+              ? ` · ${importMutation.data.already} ya estaban`
+              : ""}
+            {importMutation.data.failed
+              ? ` · ${importMutation.data.failed} con error`
               : ""}
             .
           </p>

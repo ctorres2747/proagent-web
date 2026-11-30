@@ -48,10 +48,15 @@ export const wasiImportService: WasiImportService = {
         skippedReason: null,
       };
     });
+    const created = results.filter((r) => r.created).length;
+    const already = results.filter((r) => !r.created && !r.skippedReason).length;
+    const failed = results.filter((r) => Boolean(r.skippedReason)).length;
     return {
       results,
-      created: results.filter((r) => r.created).length,
-      skipped: results.filter((r) => !r.created).length,
+      created,
+      already,
+      failed,
+      skipped: already + failed,
     };
   },
 };

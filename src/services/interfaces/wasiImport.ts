@@ -23,14 +23,16 @@ export interface WasiImportItemResult {
 export interface WasiImportResult {
   results: WasiImportItemResult[];
   created: number;
+  already: number;
+  failed: number;
   skipped: number;
 }
 
 export interface WasiImportService {
-  preview(token?: string): Promise<WasiInventoryPreview>;
+  preview(token?: string, viewAsAgenteId?: string): Promise<WasiInventoryPreview>;
   importBatch(
     idProperties: number[],
-    opts?: { fotos?: boolean },
+    opts?: { fotos?: boolean; viewAsAgenteId?: string },
     token?: string,
   ): Promise<WasiImportResult>;
 }

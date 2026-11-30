@@ -28,6 +28,8 @@ interface RawImport {
     skipped_reason?: string | null;
   }[];
   created: number;
+  already?: number;
+  failed?: number;
   skipped: number;
 }
 
@@ -42,9 +44,16 @@ function mapItem(raw: RawItem) {
   };
 }
 
+function viewAsQuery(viewAsAgenteId?: string) {
+  return viewAsAgenteId ? { view_as_agente_id: viewAsAgenteId } : undefined;
+}
+
 export const wasiImportService: WasiImportService = {
-  async preview(token?: string): Promise<WasiInventoryPreview> {
-    const raw = await apiFetch<RawPreview>("/api/web/wasi/inventory", { token });
+  async preview(token?: string, viewAsAgenteId?: string): Promise<WasiInventoryPreview> {
+    const raw = await apiFetch<RawPreview>("/api/web/wasi/inventory", {
+      token,
+      query: viewAsQuery(viewAsAgenteId),
+    });
     return {
       items: (raw.items ?? []).map(mapItem),
       maxLote: raw.max_lote ?? 20,
@@ -54,10 +63,13 @@ export const wasiImportService: WasiImportService = {
     const raw = await apiFetch<RawImport>("/api/web/wasi/import", {
       method: "POST",
       token,
-      body: { id_properties: idProperties, fotos: opts?.fotos ?? true },
+      query: viewAsQuery(opts?.viewAsAgenteId),
+      body: { id_properties: idProperties, fotos: opts?.fotos ?? false },
     });
     return {
       created: raw.created,
+      already: raw.already ?? 0,
+      failed: raw.failed ?? 0,
       skipped: raw.skipped,
       results: (raw.results ?? []).map((r) => ({
         idProperty: r.id_property,
