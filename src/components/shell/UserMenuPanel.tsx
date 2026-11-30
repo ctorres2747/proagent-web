@@ -6,6 +6,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import type { AgentSession } from "@/features/auth/types";
 import { CONSENTIMIENTO_QUERY_KEY } from "@/features/soporte/ConsentimientoSoporte";
 import { soporteService } from "@/services";
+import { whatsappAltaService } from "@/services/http/whatsappAlta";
 
 import { USER_MENU_ITEMS } from "./use-user-menu";
 
@@ -34,13 +35,26 @@ export function UserMenuPanel({
     enabled: Boolean(token),
     staleTime: 5 * 60_000,
   });
+  // "Conectar WhatsApp" solo para quien puede conectar (404 si el servidor
+  // tiene apagada el alta: no se muestra).
+  const { data: altaWhatsApp } = useQuery({
+    queryKey: ["whatsapp-alta"],
+    queryFn: () => whatsappAltaService.estado(token ?? undefined),
+    enabled: Boolean(token),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const conectarWhatsApp = altaWhatsApp?.puede_conectar
+    ? [{ label: "Conectar WhatsApp", path: "/whatsapp-conectar" }]
+    : [];
   const items = consentimiento?.esOwnerSoporte
     ? [
         ...USER_MENU_ITEMS,
+        ...conectarWhatsApp,
         { label: "Soporte · Flota", path: "/soporte" },
         { label: "WhatsApp · Pruebas", path: "/whatsapp-pruebas" },
       ]
-    : USER_MENU_ITEMS;
+    : [...USER_MENU_ITEMS, ...conectarWhatsApp];
 
   return (
     <div
