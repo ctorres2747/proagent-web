@@ -5,9 +5,16 @@ import { apiFetch } from "./client";
  * si está apagada (`WHATSAPP_PRUEBAS_ENABLED`). Backend:
  * agente-inmobiliario `backend/web/whatsapp_pruebas.py`. */
 
+export interface DuenoNumero {
+  id: number;
+  username: string;
+  nombre: string | null;
+}
+
 export interface WhatsAppPruebasEstado {
   configurado: boolean;
   faltan: string[];
+  dueno: DuenoNumero | null;
   numero: { numero: string | null; nombre_verificado: string | null; calidad: string | null } | null;
   error?: string;
 }
@@ -39,6 +46,28 @@ export interface ConversacionWhatsApp {
   ultima_entrante_at: string | null;
   ultimo_texto: string | null;
   ultima_direccion: DireccionMensaje | null;
+  clasificacion: ClasificacionConversacion | null;
+  prospecto_id: number | null;
+  cliente_id: number | null;
+  lead_id: number | null;
+  /** Quién escribió primero. El bot nunca entra si fue el asesor. */
+  iniciada_por: "asesor" | "comprador" | null;
+}
+
+/** Cómo entró el número al CRM (backend/whatsapp_crm.py). */
+export type ClasificacionConversacion =
+  | "prospecto"
+  | "cliente"
+  | "propietario"
+  | "excluido"
+  | "sin_dueno"
+  | "por_confirmar";
+
+export interface ExclusionWhatsApp {
+  id: number;
+  telefono: string;
+  motivo: string | null;
+  creado_at: string;
 }
 
 export type DireccionMensaje = "entrante" | "saliente" | "asesor_echo";
@@ -90,6 +119,40 @@ export const whatsappPruebasService = {
       `/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/mensajes`,
       { token },
     ),
+
+  asignarDueno: (username: string | null, token?: string) =>
+    apiFetch<{ dueno: DuenoNumero | null }>("/api/web/whatsapp/pruebas/numero/dueno", {
+      method: "PUT",
+      token,
+      body: { username },
+    }),
+
+  exclusiones: (token?: string) =>
+    apiFetch<{ exclusiones: ExclusionWhatsApp[] }>("/api/web/whatsapp/pruebas/exclusiones", { token }),
+
+  agregarExclusion: (numero: string, motivo: string, token?: string) =>
+    apiFetch<ExclusionWhatsApp>("/api/web/whatsapp/pruebas/exclusiones", {
+      method: "POST",
+      token,
+      body: { numero, motivo: motivo || null },
+    }),
+
+  quitarExclusion: (id: number, token?: string) =>
+    apiFetch<{ ok: boolean }>(`/api/web/whatsapp/pruebas/exclusiones/${id}`, { method: "DELETE", token }),
+
+  /** Los mismos botones del aviso "por confirmar" de Prospectos. */
+  esComprador: (conversacionId: number, token?: string) =>
+    apiFetch<Record<string, unknown>>(`/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/comprador`, {
+      method: "POST",
+      token,
+    }),
+
+  noEsComprador: (conversacionId: number, token?: string) =>
+    apiFetch<{ ok: boolean }>(`/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/excluir`, {
+      method: "POST",
+      token,
+      body: { motivo: null },
+    }),
 
   crearPlantilla: (
     datos: { nombre: string; categoria: CategoriaPlantilla; idioma: string; cuerpo: string; ejemplos: string[] },

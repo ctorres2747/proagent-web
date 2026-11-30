@@ -75,6 +75,7 @@ export const prospectsService: ProspectsService = {
           zonas: data.zonas,
           tipos_inmueble: data.tiposInmueble,
           forma_pago: data.formaPago,
+          ...(data.canal ? { canal: data.canal } : {}),
         },
       },
     );

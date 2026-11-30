@@ -1,7 +1,7 @@
 "use client";
 
 import { Briefcase, MoreHorizontal, UserPlus } from "lucide-react";
-import { CLIENT_CHANNEL_META } from "@/design-system/clientChannels";
+import { channelMeta } from "@/design-system/clientChannels";
 import type { ClientChannel } from "@/services/interfaces/clients";
 
 /** Badge del canal de origen — mismo lugar que el logo de portal en Captación
@@ -11,11 +11,12 @@ export function ChannelBadge({
   channelOther,
   size = "sm",
 }: {
-  channel: ClientChannel;
+  /** Canal de un cliente o de un prospecto (incluye `whatsapp`). */
+  channel: ClientChannel | string;
   channelOther?: string | null;
   size?: "sm" | "md";
 }) {
-  const meta = CLIENT_CHANNEL_META[channel];
+  const meta = channelMeta(channel);
   const title = channel === "otro" && channelOther ? `Otro: ${channelOther}` : meta.label;
   const dims = size === "sm" ? "h-5 min-w-[22px] px-1.5" : "h-6 min-w-[26px] px-2";
   // Facebook/MercadoLibre son isotipos cuadrados; Ciencuadras/Metrocuadrado
