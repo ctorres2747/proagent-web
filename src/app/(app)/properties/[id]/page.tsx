@@ -70,6 +70,7 @@ import {
   missingFieldsFromDraft,
   DRIVE_PUBLISH_HINT,
   WASI_PUBLISH_HINT,
+  WASI_IMPORTED_PUBLISH_HINT,
 } from "@/lib/completeness";
 import {
   validateWasiTitle,
@@ -129,6 +130,7 @@ const ESTRATO_OPTIONS = ["1", "2", "3", "4", "5", "6"];
 
 function mapResultStatus(status: ChannelResultStatus): ChannelStatus {
   if (status === "published") return "published";
+  if (status === "imported") return "imported";
   if (status === "failed") return "error";
   if (status === "publishing" || status === "pending") return "progress";
   if (status === "scheduled") return "progress";
@@ -555,9 +557,12 @@ export default function PublishWizardPage() {
         setPlatformContent(contentMap);
         if (pub.selectedChannels.length === 0) {
           const wasiReady = isWasiPublishReady(property.missingFields);
+          const wasiImported = (property.channels ?? []).some(
+            (c) => c.id === "wasi" && c.status === "imported",
+          );
           const toggles = applyToggleRepublishDefaults(
             {
-              wasi: wasiReady,
+              wasi: wasiReady && !wasiImported,
               facebook: true,
               instagram: true,
               whatsapp: false,
@@ -579,6 +584,13 @@ export default function PublishWizardPage() {
             publishedOptInChannelsFromProperty(property),
           );
           if (!isWasiPublishReady(property.missingFields)) {
+            toggles.wasi = false;
+          }
+          if (
+            (property.channels ?? []).some(
+              (c) => c.id === "wasi" && c.status === "imported",
+            )
+          ) {
             toggles.wasi = false;
           }
           setSelectedChannels(toggles);
@@ -685,6 +697,10 @@ export default function PublishWizardPage() {
   const wasiPublishReady = property
     ? isWasiPublishReady(property.missingFields)
     : true;
+  const wasiChannelImported =
+    property?.channels?.some(
+      (c) => c.id === "wasi" && c.status === "imported",
+    ) ?? false;
   // Sin Google Drive conectado para este asesor, los campos exclusivos de
   // Drive no cuentan como un bloqueo real -- lo que de verdad decide si el
   // canal se puede marcar es la conexión (más abajo, channelSelectable),
@@ -696,6 +712,7 @@ export default function PublishWizardPage() {
       : true;
 
   const channelSelectable = (id: ChannelId): boolean => {
+    if (id === "wasi" && wasiChannelImported) return false;
     if (id === "wasi" && !wasiPublishReady) return false;
     if (id === "entrega" && !drivePublishReady) return false;
     const conn = connectionById.get(id);
@@ -704,6 +721,7 @@ export default function PublishWizardPage() {
   };
 
   const channelToggleHint = (id: ChannelId): string | undefined => {
+    if (id === "wasi" && wasiChannelImported) return WASI_IMPORTED_PUBLISH_HINT;
     if (id === "wasi" && !wasiPublishReady) return WASI_PUBLISH_HINT;
     if (id === "entrega" && !drivePublishReady) {
       const missing = property?.completenessDrive?.missingFields ?? [];
@@ -717,12 +735,12 @@ export default function PublishWizardPage() {
   };
 
   useEffect(() => {
-    if (!property || wasiPublishReady) return;
+    if (!property || (wasiPublishReady && !wasiChannelImported)) return;
     setSelectedChannels((prev) => {
       if (!prev.wasi) return prev;
       return { ...prev, wasi: false };
     });
-  }, [property?.id, wasiPublishReady]);
+  }, [property?.id, wasiPublishReady, wasiChannelImported]);
 
   useEffect(() => {
     if (!property || drivePublishReady) return;

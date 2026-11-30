@@ -15,7 +15,8 @@ export type ChannelResultStatus =
   | "published"
   | "failed"
   | "scheduled"
-  | "unavailable";
+  | "unavailable"
+  | "imported";
 
 export interface ChannelResult {
   channelId: ChannelId;

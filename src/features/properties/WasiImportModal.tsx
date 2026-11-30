@@ -156,16 +156,29 @@ export function WasiImportModal({
         ) : null}
 
         {importMutation.isSuccess ? (
-          <p className="px-5 pb-2 text-[12px] font-semibold text-[var(--pa-accent)]">
-            {importMutation.data.created} fichas nuevas
-            {importMutation.data.already
-              ? ` · ${importMutation.data.already} ya estaban`
-              : ""}
-            {importMutation.data.failed
-              ? ` · ${importMutation.data.failed} con error`
-              : ""}
-            .
-          </p>
+          <div className="px-5 pb-2">
+            <p className="text-[12px] font-semibold text-[var(--pa-accent)]">
+              {importMutation.data.created} fichas nuevas
+              {importMutation.data.already
+                ? ` · ${importMutation.data.already} ya estaban`
+                : ""}
+              {importMutation.data.failed
+                ? ` · ${importMutation.data.failed} con error`
+                : ""}
+              .
+            </p>
+            {importMutation.data.results.some((r) => r.skippedReason) ? (
+              <ul className="mt-1.5 space-y-1 text-[12px] font-semibold text-[var(--pa-danger)]">
+                {importMutation.data.results
+                  .filter((r) => r.skippedReason)
+                  .map((r) => (
+                    <li key={r.idProperty}>
+                      WASI #{r.idProperty}: {r.skippedReason}
+                    </li>
+                  ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--pa-border)] px-5 py-3">
