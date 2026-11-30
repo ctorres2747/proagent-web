@@ -8,6 +8,8 @@ import { ApiError } from "@/services/http/client";
 import {
   whatsappPruebasService,
   type CategoriaPlantilla,
+  type ConversacionWhatsApp,
+  type DireccionMensaje,
   type PlantillaWhatsApp,
 } from "@/services/http/whatsappPruebas";
 
@@ -324,6 +326,111 @@ function CrearPlantilla({ token }: { token?: string }) {
   );
 }
 
+const ESTADOS_ENTREGA: Record<string, string> = {
+  sent: "Enviado",
+  delivered: "Entregado",
+  read: "Leído",
+  failed: "Falló",
+};
+
+const DIRECCION: Record<DireccionMensaje, { etiqueta: string; className: string }> = {
+  entrante: { etiqueta: "Comprador", className: "mr-auto bg-[var(--pa-bg)]" },
+  saliente: { etiqueta: "ProAgent", className: "ml-auto bg-[var(--pa-success-bg)]" },
+  asesor_echo: { etiqueta: "Asesor (celular)", className: "ml-auto bg-[var(--pa-navy-050)]" },
+};
+
+/** Las fechas llegan en UTC ("2026-11-30 14:05:00"); se muestran en la hora local. */
+function fechaLocal(valor: string | null): string {
+  if (!valor) return "—";
+  const fecha = new Date(`${valor.replace(" ", "T")}Z`);
+  if (Number.isNaN(fecha.getTime())) return valor;
+  return fecha.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
+}
+
+function nombreConversacion(c: ConversacionWhatsApp): string {
+  const numero = c.wa_id ? `+${c.wa_id}` : "Sin número";
+  return c.nombre_perfil ? `${c.nombre_perfil} · ${numero}` : numero;
+}
+
+function MensajesConversacion({ conversacionId, token }: { conversacionId: number; token?: string }) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["whatsapp-pruebas-mensajes", conversacionId],
+    queryFn: () => whatsappPruebasService.mensajes(conversacionId, token),
+    refetchInterval: 10_000,
+  });
+  if (isLoading) return <p className="text-[12px] text-[var(--pa-muted)]">Cargando mensajes…</p>;
+  if (isError) return <p className="text-[12px] text-[var(--pa-danger)]">No se pudieron cargar los mensajes.</p>;
+  const mensajes = data?.mensajes ?? [];
+  if (mensajes.length === 0) return <p className="text-[12px] text-[var(--pa-muted)]">Sin mensajes.</p>;
+  return (
+    <ol className="flex flex-col gap-2">
+      {mensajes.map((m) => {
+        const d = DIRECCION[m.direccion] ?? DIRECCION.entrante;
+        return (
+          <li key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 ${d.className}`}>
+            <p className="text-[10px] font-semibold text-[var(--pa-muted)]">
+              {d.etiqueta} · {fechaLocal(m.fecha)}
+              {m.estado_entrega ? ` · ${ESTADOS_ENTREGA[m.estado_entrega] ?? m.estado_entrega}` : ""}
+            </p>
+            <p className="whitespace-pre-wrap break-words text-[13px] text-[var(--pa-ink)]">{m.texto ?? `[${m.tipo}]`}</p>
+            {m.error ? <p className="text-[11px] text-[var(--pa-danger)]">{m.error}</p> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function MensajesRecibidos({ token }: { token?: string }) {
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["whatsapp-pruebas-conversaciones"],
+    queryFn: () => whatsappPruebasService.conversaciones(token),
+    refetchInterval: 10_000,
+  });
+  const conversaciones = data?.conversaciones ?? [];
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Mensajes recibidos</h2>
+      <p className="mt-1 text-[12px] text-[var(--pa-muted)]">
+        Lo que llega al número por el webhook y lo enviado desde aquí. Se actualiza cada 10 segundos.
+      </p>
+      {isLoading ? (
+        <p className="mt-3 text-[12px] text-[var(--pa-muted)]">Cargando…</p>
+      ) : isError ? (
+        <p className="mt-3 text-[12px] text-[var(--pa-danger)]">No se pudieron cargar las conversaciones.</p>
+      ) : conversaciones.length === 0 ? (
+        <p className="mt-3 text-[12px] text-[var(--pa-muted)]">
+          Todavía no hay conversaciones. Escríbele al número desde un celular de prueba.
+        </p>
+      ) : (
+        <ul className="mt-3 divide-y divide-[var(--pa-border)]">
+          {conversaciones.map((c) => (
+            <li key={c.id} className="py-2">
+              <button
+                type="button"
+                className="block w-full text-left"
+                aria-expanded={abierta === c.id}
+                onClick={() => setAbierta((actual) => (actual === c.id ? null : c.id))}
+              >
+                <p className="text-[13px] font-semibold text-[var(--pa-ink)]">{nombreConversacion(c)}</p>
+                <p className="truncate text-[12px] text-[var(--pa-muted)]">
+                  {fechaLocal(c.ultima_actividad_at)} · {c.ultimo_texto ?? "—"}
+                </p>
+              </button>
+              {abierta === c.id ? (
+                <div className="mt-3">
+                  <MensajesConversacion conversacionId={c.id} token={token} />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ListaPlantillas({ plantillas, cargando }: { plantillas: PlantillaWhatsApp[]; cargando: boolean }) {
   return (
     <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
@@ -382,7 +489,7 @@ export default function WhatsAppPruebasPage() {
       <header className="mb-6">
         <h1 className="text-[22px] font-extrabold text-[var(--pa-ink)]">WhatsApp · Pruebas</h1>
         <p className="mt-1 text-[13px] text-[var(--pa-muted)]">
-          Envía mensajes y crea plantillas desde ProAgent con la cuenta de WhatsApp conectada.
+          Recibe y envía mensajes y crea plantillas desde ProAgent con la cuenta de WhatsApp conectada.
         </p>
       </header>
       {estado.isLoading ? (
@@ -403,6 +510,7 @@ export default function WhatsAppPruebasPage() {
               Meta respondió: {estado.data.error}
             </p>
           ) : null}
+          <MensajesRecibidos token={tk} />
           <EnviarMensaje token={tk} plantillas={plantillas.data?.plantillas ?? []} />
           <CrearPlantilla token={tk} />
           <ListaPlantillas plantillas={plantillas.data?.plantillas ?? []} cargando={plantillas.isLoading} />
