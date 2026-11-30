@@ -28,6 +28,31 @@ export interface MensajeEnviado {
 
 export type CategoriaPlantilla = "UTILITY" | "MARKETING";
 
+/** Conversaciones recibidas por el webhook (backend/whatsapp_webhook.py) y lo
+ * enviado desde esta pantalla. */
+export interface ConversacionWhatsApp {
+  id: number;
+  phone_number_id: string;
+  wa_id: string | null;
+  nombre_perfil: string | null;
+  ultima_actividad_at: string | null;
+  ultima_entrante_at: string | null;
+  ultimo_texto: string | null;
+  ultima_direccion: DireccionMensaje | null;
+}
+
+export type DireccionMensaje = "entrante" | "saliente" | "asesor_echo";
+
+export interface MensajeWhatsApp {
+  id: number;
+  direccion: DireccionMensaje;
+  tipo: string;
+  texto: string | null;
+  estado_entrega: string | null;
+  error: string | null;
+  fecha: string;
+}
+
 export const whatsappPruebasService = {
   estado: (token?: string) =>
     apiFetch<WhatsAppPruebasEstado>("/api/web/whatsapp/pruebas", { token }),
@@ -54,6 +79,17 @@ export const whatsappPruebasService = {
 
   plantillas: (token?: string) =>
     apiFetch<{ plantillas: PlantillaWhatsApp[] }>("/api/web/whatsapp/pruebas/plantillas", { token }),
+
+  conversaciones: (token?: string) =>
+    apiFetch<{ conversaciones: ConversacionWhatsApp[] }>("/api/web/whatsapp/pruebas/conversaciones", {
+      token,
+    }),
+
+  mensajes: (conversacionId: number, token?: string) =>
+    apiFetch<{ mensajes: MensajeWhatsApp[] }>(
+      `/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/mensajes`,
+      { token },
+    ),
 
   crearPlantilla: (
     datos: { nombre: string; categoria: CategoriaPlantilla; idioma: string; cuerpo: string; ejemplos: string[] },
