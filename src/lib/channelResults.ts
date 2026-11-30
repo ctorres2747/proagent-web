@@ -79,6 +79,12 @@ export function formatChannelResultMeta(
   if (result.status === "waiting") {
     return "Sin publicar en este canal";
   }
+  if (result.status === "imported") {
+    return (
+      result.statusNote ??
+      "Importado desde WASI. Publicar no actualiza el aviso del portal."
+    );
+  }
   if (result.status === "scheduled") {
     return "Pendiente de publicación programada";
   }

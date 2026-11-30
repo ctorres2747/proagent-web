@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Download, Plus, Trash2 } from "lucide-react";
 import { useAgentView } from "@/features/agentView/AgentViewProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { propertiesService, fichasService } from "@/services";
@@ -36,6 +36,7 @@ import { PropertyDeletePendingBanner } from "@/components/PropertyDeletePendingB
 import { Toast } from "@/components/Toast";
 import { ApiError } from "@/services/http/client";
 import { PAGE_SIZE_OPTIONS, usePagination } from "@/hooks/usePagination";
+import { WasiImportModal } from "@/features/properties/WasiImportModal";
 
 const FILTER_TYPES = ["Todos", "Apartamento", "Casa", "Local", "Lote", "Oficina", "Finca"];
 const FILTER_ESTADOS = ["Todos", "Incompleto", "Casi listo", "Completo"];
@@ -64,6 +65,7 @@ export default function PropertiesPage() {
   const [toast, setToast] = useState<{ message: string; type?: "error" } | null>(
     null,
   );
+  const [wasiImportOpen, setWasiImportOpen] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -231,6 +233,14 @@ export default function PropertiesPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setWasiImportOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--pa-border)] bg-[var(--pa-surface)] px-4 py-2.5 text-[13px] font-semibold text-[var(--pa-navy)] hover:bg-[var(--pa-bg)]"
+          >
+            <Download size={14} strokeWidth={2.4} aria-hidden />
+            Importar de WASI
+          </button>
           <button
             type="button"
             onClick={onCreate}
@@ -436,6 +446,13 @@ export default function PropertiesPage() {
       />
       {toast ? (
         <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+      ) : null}
+      {wasiImportOpen ? (
+        <WasiImportModal
+          token={token ?? undefined}
+          viewAsAgenteId={viewAgenteId}
+          onClose={() => setWasiImportOpen(false)}
+        />
       ) : null}
     </div>
   );

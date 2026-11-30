@@ -108,9 +108,9 @@ function num(v: number | string | null | undefined): number | null {
 function mapChannels(raw: RawProperty["channels"]): PropertyChannel[] {
   const byId = new Map<string, ChannelStatus>();
   for (const c of raw ?? []) {
-    const status = (["published", "progress", "error", "none"] as const).includes(
-      c.status as ChannelStatus,
-    )
+    const status = (
+      ["published", "progress", "error", "none", "imported"] as const
+    ).includes(c.status as ChannelStatus)
       ? (c.status as ChannelStatus)
       : "none";
     byId.set(c.id, status);

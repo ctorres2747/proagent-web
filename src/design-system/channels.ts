@@ -2,7 +2,12 @@
 export type ChannelId = "wasi" | "facebook" | "instagram" | "whatsapp" | "web" | "entrega";
 
 /** Per-channel publication status. */
-export type ChannelStatus = "published" | "progress" | "error" | "none";
+export type ChannelStatus =
+  | "published"
+  | "progress"
+  | "error"
+  | "none"
+  | "imported";
 
 export const CHANNEL_ORDER: ChannelId[] = [
   "wasi",
@@ -81,5 +86,9 @@ export const STATUS_META: Record<
   none: {
     label: "Sin publicar",
     chip: "bg-[var(--pa-bg-alt)] text-[var(--pa-faint)]",
+  },
+  imported: {
+    label: "Importado",
+    chip: "bg-[var(--pa-info-bg)] text-[var(--pa-navy)]",
   },
 };

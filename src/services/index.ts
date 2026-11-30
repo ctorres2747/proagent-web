@@ -21,6 +21,7 @@ import { wasiFeaturesService as mockWasiFeatures } from "./mocks/wasiFeatures";
 import { wasiZonasService as mockWasiZonas } from "./mocks/wasiZonas";
 import { wasiCiudadesService as mockWasiCiudades } from "./mocks/wasiCiudades";
 import { wasiLocalidadesService as mockWasiLocalidades } from "./mocks/wasiLocalidades";
+import { wasiImportService as mockWasiImport } from "./mocks/wasiImport";
 import { dashboardService as mockDashboard } from "./mocks/dashboard";
 import { adminDashboardService as mockAdminDashboard } from "./mocks/adminDashboard";
 import { metasService as mockMetas } from "./mocks/metas";
@@ -40,6 +41,7 @@ import { wasiFeaturesService as httpWasiFeatures } from "./http/wasiFeatures";
 import { wasiZonasService as httpWasiZonas } from "./http/wasiZonas";
 import { wasiCiudadesService as httpWasiCiudades } from "./http/wasiCiudades";
 import { wasiLocalidadesService as httpWasiLocalidades } from "./http/wasiLocalidades";
+import { wasiImportService as httpWasiImport } from "./http/wasiImport";
 import { dashboardService as httpDashboard } from "./http/dashboard";
 import { adminDashboardService as httpAdminDashboard } from "./http/adminDashboard";
 import { metasService as httpMetas } from "./http/metas";
@@ -112,6 +114,7 @@ export const wasiCiudadesService = USE_HTTP_API ? httpWasiCiudades : mockWasiCiu
 export const wasiLocalidadesService = USE_HTTP_API
   ? httpWasiLocalidades
   : mockWasiLocalidades;
+export const wasiImportService = USE_HTTP_API ? httpWasiImport : mockWasiImport;
 export const dashboardService: DashboardService = USE_HTTP_API
   ? httpDashboard
   : mockDashboard;

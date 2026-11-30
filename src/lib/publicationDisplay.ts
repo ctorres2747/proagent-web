@@ -127,6 +127,7 @@ export function publicationAggregateStage(
     else if (s === "waiting") pending += 1;
     else if (s === "publishing" || s === "pending") inProgress += 1;
     else if (s === "scheduled") scheduled += 1;
+    // ``imported``: enlace local, no cuenta como publicación ni como pendiente.
   }
 
   if (inProgress > 0) return "publishing";

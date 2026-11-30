@@ -98,6 +98,8 @@ export function isFieldComplete(
 }
 
 export const WASI_PUBLISH_HINT = "Falta datos para publicar en WASI";
+export const WASI_IMPORTED_PUBLISH_HINT =
+  "Esta ficha está importada de WASI. Quita el canal WASI (no oculta el aviso del portal) si quieres publicar una copia nueva.";
 export const DRIVE_PUBLISH_HINT = "Faltan datos obligatorios para Google Drive";
 
 export function isWasiPublishReady(missingFields: string[]): boolean {
