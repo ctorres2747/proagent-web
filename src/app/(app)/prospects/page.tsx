@@ -6,9 +6,9 @@ import { MoreHorizontal, Phone } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { ChannelBadge } from "@/features/clients/ChannelBadge";
 import { TemperatureChip } from "@/features/clients/TemperatureChip";
-import { CLIENT_CHANNEL_META } from "@/design-system/clientChannels";
+import { CLIENT_CHANNEL_META, CLIENT_CHANNEL_ORDER, channelMeta } from "@/design-system/clientChannels";
 import type { ClientChannel, ClientTemperature } from "@/services/interfaces/clients";
-import type { Prospect, ProspectTab } from "@/services/interfaces/prospects";
+import type { Prospect, ProspectChannel, ProspectTab } from "@/services/interfaces/prospects";
 import { clientsService, propertiesService, prospectsService } from "@/services";
 import {
   formatProspectRelativeTime,
@@ -24,14 +24,15 @@ const TABS: { id: ProspectTab; label: string }[] = [
   { id: "all", label: "Todos" },
 ];
 
-/** Los 4 canales que ingieren prospectos -- mismos logos oficiales que
+/** Los canales que ingieren prospectos -- mismos logos oficiales que
  * Captación/Clientes (CLIENT_CHANNEL_META), no las iniciales sueltas que
- * tenía antes esta bandeja. */
-const PROSPECT_CHANNEL_IDS: ClientChannel[] = [
+ * tenía antes esta bandeja. WhatsApp llega por el asistente (épica 071). */
+const PROSPECT_CHANNEL_IDS: ProspectChannel[] = [
   "facebook",
   "mercadolibre",
   "ciencuadras",
   "metrocuadrado",
+  "whatsapp",
 ];
 
 const DISCARD_REASONS = [
@@ -99,6 +100,8 @@ export default function ProspectsPage() {
   const [zonas, setZonas] = useState("");
   const [tipos, setTipos] = useState("");
   const [formaPago, setFormaPago] = useState<"contado" | "credito" | "mixto">("credito");
+  // Solo para prospectos de WhatsApp: WhatsApp es el medio, no el origen.
+  const [canalOrigen, setCanalOrigen] = useState<ClientChannel>("otro");
 
   const { data: counts } = useQuery({
     queryKey: ["prospect-counts"],
@@ -162,6 +165,7 @@ export default function ProspectsPage() {
           zonas: zonas.split(",").map((z) => z.trim()).filter(Boolean),
           tiposInmueble: tipos.split(",").map((t) => t.trim()).filter(Boolean),
           formaPago,
+          ...(p.canal === "whatsapp" ? { canal: canalOrigen } : {}),
         },
         token ?? undefined,
       ),
@@ -216,6 +220,7 @@ export default function ProspectsPage() {
     setZonas("");
     setTipos("");
     setFormaPago("credito");
+    setCanalOrigen("otro");
     setQualifyTarget(p);
     if (p.fichaId && token) {
       void propertiesService.get(p.fichaId, token).then((prop) => {
@@ -293,7 +298,7 @@ export default function ProspectsPage() {
             Todos{counts?.all != null ? ` ${counts.all}` : ""}
           </button>
           {PROSPECT_CHANNEL_IDS.map((id) => {
-            const meta = CLIENT_CHANNEL_META[id];
+            const meta = channelMeta(id);
             const n = counts?.byChannel[id];
             return (
               <button
@@ -372,7 +377,7 @@ export default function ProspectsPage() {
                             </span>
                           ) : null}
                         </div>
-                        <ChannelBadge channel={p.canal as ClientChannel} />
+                        <ChannelBadge channel={p.canal} />
                         <div className="min-w-0 text-[12px] text-[var(--pa-muted)]">
                           {p.propertyCode ? (
                             <span className="mr-2 rounded bg-[#E7EEF4] px-1.5 py-0.5 font-semibold text-[var(--pa-navy)]">
@@ -566,6 +571,22 @@ export default function ProspectsPage() {
                 </button>
               ))}
             </div>
+            {qualifyTarget.canal === "whatsapp" ? (
+              <label className="mt-3 block text-[12px] font-semibold text-[var(--pa-ink)]">
+                ¿Por dónde vio el inmueble?
+                <select
+                  value={canalOrigen}
+                  onChange={(e) => setCanalOrigen(e.target.value as ClientChannel)}
+                  className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal"
+                >
+                  {CLIENT_CHANNEL_ORDER.map((c) => (
+                    <option key={c} value={c}>
+                      {CLIENT_CHANNEL_META[c].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {!qualifyValid ? (
               <p className="mt-3 text-[12px] font-semibold text-[#8A4E12]">
                 Falta: {missingQualify.join(", ")}.

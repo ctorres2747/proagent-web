@@ -54,3 +54,32 @@ export const CLIENT_CHANNEL_ORDER: ClientChannel[] = [
   "colegaje",
   "otro",
 ];
+
+/**
+ * Canales que solo existen en la bandeja de Prospectos: WhatsApp es el
+ * MEDIO por el que el comprador escribió, no un canal de origen de un
+ * cliente (épica 071 §4: al calificarlo, el cliente lleva el canal donde vio
+ * el inmueble). Por eso no está en `ClientChannel` ni en CLIENT_CHANNEL_META.
+ */
+export const PROSPECT_ONLY_CHANNEL_META: Record<string, ClientChannelMeta> = {
+  whatsapp: {
+    id: "otro",
+    label: "WhatsApp",
+    logo: "/channels/whatsapp.svg",
+    fallback: "WA",
+  },
+};
+
+/** Metadatos de cualquier canal, con un respaldo para uno desconocido (un
+ * canal nuevo del backend no debe romper la pantalla). */
+export function channelMeta(channel: string): ClientChannelMeta {
+  return (
+    CLIENT_CHANNEL_META[channel as ClientChannel] ??
+    PROSPECT_ONLY_CHANNEL_META[channel] ?? {
+      id: "otro",
+      label: channel,
+      logo: null,
+      fallback: channel.slice(0, 2).toUpperCase(),
+    }
+  );
+}

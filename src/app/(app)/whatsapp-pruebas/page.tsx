@@ -8,7 +8,9 @@ import { ApiError } from "@/services/http/client";
 import {
   whatsappPruebasService,
   type CategoriaPlantilla,
+  type ClasificacionConversacion,
   type ConversacionWhatsApp,
+  type DuenoNumero,
   type DireccionMensaje,
   type PlantillaWhatsApp,
 } from "@/services/http/whatsappPruebas";
@@ -347,6 +349,21 @@ function fechaLocal(valor: string | null): string {
   return fecha.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
 }
 
+const CLASIFICACION: Record<ClasificacionConversacion, { etiqueta: string; className: string }> = {
+  prospecto: { etiqueta: "Prospecto", className: "bg-[var(--pa-success-bg)] text-[var(--pa-ink)]" },
+  cliente: { etiqueta: "Cliente", className: "bg-[var(--pa-navy-050)] text-[var(--pa-navy)]" },
+  propietario: { etiqueta: "Propietario (captación)", className: "bg-[var(--pa-warning-bg)] text-[var(--pa-ink)]" },
+  excluido: { etiqueta: "Excluido", className: "bg-[var(--pa-bg)] text-[var(--pa-muted)]" },
+  sin_dueno: { etiqueta: "Sin asesor dueño", className: "bg-[var(--pa-danger-bg)] text-[var(--pa-danger)]" },
+};
+
+function EtiquetaClasificacion({ valor }: { valor: ClasificacionConversacion | null }) {
+  if (!valor) return null;
+  const c = CLASIFICACION[valor];
+  if (!c) return null;
+  return <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${c.className}`}>{c.etiqueta}</span>;
+}
+
 function nombreConversacion(c: ConversacionWhatsApp): string {
   const numero = c.wa_id ? `+${c.wa_id}` : "Sin número";
   return c.nombre_perfil ? `${c.nombre_perfil} · ${numero}` : numero;
@@ -413,7 +430,10 @@ function MensajesRecibidos({ token }: { token?: string }) {
                 aria-expanded={abierta === c.id}
                 onClick={() => setAbierta((actual) => (actual === c.id ? null : c.id))}
               >
-                <p className="text-[13px] font-semibold text-[var(--pa-ink)]">{nombreConversacion(c)}</p>
+                <p className="text-[13px] font-semibold text-[var(--pa-ink)]">
+                  {nombreConversacion(c)}
+                  <EtiquetaClasificacion valor={c.clasificacion} />
+                </p>
                 <p className="truncate text-[12px] text-[var(--pa-muted)]">
                   {fechaLocal(c.ultima_actividad_at)} · {c.ultimo_texto ?? "—"}
                 </p>
@@ -427,6 +447,139 @@ function MensajesRecibidos({ token }: { token?: string }) {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function DuenoYExclusiones({ token, dueno }: { token?: string; dueno: DuenoNumero | null }) {
+  const queryClient = useQueryClient();
+  const [username, setUsername] = useState(dueno?.username ?? "");
+  const [numero, setNumero] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const exclusiones = useQuery({
+    queryKey: ["whatsapp-pruebas-exclusiones"],
+    queryFn: () => whatsappPruebasService.exclusiones(token),
+  });
+  const refrescar = () => {
+    queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-estado"] });
+    queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-exclusiones"] });
+    queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-conversaciones"] });
+  };
+  const asignar = useMutation({
+    mutationFn: () => whatsappPruebasService.asignarDueno(username.trim() || null, token),
+    onMutate: () => setError(null),
+    onSuccess: refrescar,
+    onError: (e) => setError(mensajeError(e)),
+  });
+  const agregar = useMutation({
+    mutationFn: () => whatsappPruebasService.agregarExclusion(numero, motivo, token),
+    onMutate: () => setError(null),
+    onSuccess: () => {
+      setNumero("");
+      setMotivo("");
+      refrescar();
+    },
+    onError: (e) => setError(mensajeError(e)),
+  });
+  const quitar = useMutation({
+    mutationFn: (id: number) => whatsappPruebasService.quitarExclusion(id, token),
+    onSuccess: refrescar,
+    onError: (e) => setError(mensajeError(e)),
+  });
+
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Dueño del número y excluidos</h2>
+      <p className="mt-1 text-[12px] text-[var(--pa-muted)]">
+        Lo que llega al número entra a los Prospectos de su asesor dueño. Antes se cruza con los propietarios
+        de Captación, los clientes y esta lista de excluidos (familia, colegas, proveedores).
+      </p>
+      <form
+        className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          asignar.mutate();
+        }}
+      >
+        <div className="flex-1">
+          <label htmlFor="wa-dueno" className={labelClass}>
+            Usuario del asesor dueño
+          </label>
+          <input
+            id="wa-dueno"
+            className={inputClass}
+            placeholder="correo con el que entra a ProAgent"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <button type="submit" className={botonClass} disabled={asignar.isPending}>
+          Guardar dueño
+        </button>
+      </form>
+      <p className="mt-2 text-[12px] text-[var(--pa-ink)]">
+        Dueño actual: <strong>{dueno ? dueno.nombre || dueno.username : "ninguno"}</strong>
+      </p>
+
+      <form
+        className="mt-5 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (numero.trim().length >= 7) agregar.mutate();
+        }}
+      >
+        <div>
+          <label htmlFor="wa-excluir" className={labelClass}>
+            Número a excluir
+          </label>
+          <input
+            id="wa-excluir"
+            className={inputClass}
+            inputMode="tel"
+            placeholder="300 123 4567"
+            value={numero}
+            onChange={(e) => setNumero(e.target.value)}
+          />
+        </div>
+        <div>
+          <label htmlFor="wa-motivo" className={labelClass}>
+            Motivo (opcional)
+          </label>
+          <input
+            id="wa-motivo"
+            className={inputClass}
+            placeholder="Familia"
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+          />
+        </div>
+        <button type="submit" className={botonClass} disabled={!dueno || agregar.isPending}>
+          Excluir
+        </button>
+      </form>
+      {error ? (
+        <p role="alert" className="mt-2 text-[12px] text-[var(--pa-danger)]">
+          {error}
+        </p>
+      ) : null}
+      <ul className="mt-3 divide-y divide-[var(--pa-border)]">
+        {(exclusiones.data?.exclusiones ?? []).map((ex) => (
+          <li key={ex.id} className="flex items-center justify-between gap-3 py-2 text-[12px]">
+            <span className="text-[var(--pa-ink)]">
+              +{ex.telefono}
+              {ex.motivo ? <span className="text-[var(--pa-muted)]"> · {ex.motivo}</span> : null}
+            </span>
+            <button
+              type="button"
+              className="text-[11px] font-semibold text-[var(--pa-danger)]"
+              onClick={() => quitar.mutate(ex.id)}
+            >
+              Quitar
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -511,6 +664,7 @@ export default function WhatsAppPruebasPage() {
             </p>
           ) : null}
           <MensajesRecibidos token={tk} />
+          <DuenoYExclusiones key={estado.data?.dueno?.username ?? "sin-dueno"} token={tk} dueno={estado.data?.dueno ?? null} />
           <EnviarMensaje token={tk} plantillas={plantillas.data?.plantillas ?? []} />
           <CrearPlantilla token={tk} />
           <ListaPlantillas plantillas={plantillas.data?.plantillas ?? []} cargando={plantillas.isLoading} />

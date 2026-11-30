@@ -4,7 +4,8 @@ export type ProspectChannel =
   | "facebook"
   | "mercadolibre"
   | "ciencuadras"
-  | "metrocuadrado";
+  | "metrocuadrado"
+  | "whatsapp";
 
 export interface Prospect {
   id: string;
@@ -39,6 +40,9 @@ export interface QualifyProspectInput {
   zonas: string[];
   tiposInmueble: string[];
   formaPago: string;
+  /** Canal de origen del cliente. Para un prospecto de WhatsApp (que no es
+   * un canal de origen) lo elige el asesor; si falta, el backend usa "otro". */
+  canal?: string;
 }
 
 export interface ProspectsService {
