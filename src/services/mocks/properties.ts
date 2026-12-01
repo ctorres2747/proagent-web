@@ -408,6 +408,20 @@ export const propertiesService: PropertiesService = {
     MOCK_PROPERTIES.splice(idx, 1);
     return { pendiente: false };
   },
+  async setCicloVida(id, cicloVida): Promise<Property> {
+    await delay(150);
+    const idx = MOCK_PROPERTIES.findIndex((p) => p.id === id);
+    if (idx < 0) throw new Error(`Propiedad ${id} no encontrada`);
+    MOCK_PROPERTIES[idx] = { ...MOCK_PROPERTIES[idx], cicloVida };
+    return MOCK_PROPERTIES[idx];
+  },
+  async restore(id: string): Promise<Property> {
+    await delay(150);
+    const idx = MOCK_PROPERTIES.findIndex((p) => p.id === id);
+    if (idx < 0) throw new Error(`Propiedad ${id} no encontrada`);
+    MOCK_PROPERTIES[idx] = { ...MOCK_PROPERTIES[idx], cicloVida: "activa" };
+    return MOCK_PROPERTIES[idx];
+  },
   async uploadPhotos(id, files) {
     await delay(250);
     const idx = MOCK_PROPERTIES.findIndex((p) => p.id === id);

@@ -385,8 +385,13 @@ export default function PublishWizardPage() {
       attempts += 1;
       propertiesService
         .get(params.id, token ?? undefined)
-        .then(() => {
+        .then((prop) => {
           if (cancelled) return;
+          if (prop.cicloVida === "eliminada") {
+            queryClient.invalidateQueries({ queryKey: ["properties"] });
+            router.push("/properties");
+            return;
+          }
           if (attempts < 36) {
             setTimeout(poll, 5000);
           } else {
@@ -1090,21 +1095,75 @@ export default function PublishWizardPage() {
             </div>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setDeleteError(null);
-            setDeleteDialogOpen(true);
-          }}
-          disabled={deletePending}
-          className="rounded-lg border border-[var(--pa-border)] bg-[var(--pa-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pa-muted)] transition-colors hover:border-[var(--pa-danger)] hover:text-[var(--pa-danger)] disabled:opacity-50"
-        >
-          Eliminar propiedad
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+        {(property.cicloVida ?? "activa") === "eliminada" ? (
+          <button
+            type="button"
+            onClick={() => {
+              void propertiesService
+                .restore(property.id, token ?? undefined)
+                .then(() => {
+                  queryClient.invalidateQueries({ queryKey: ["properties"] });
+                  queryClient.invalidateQueries({ queryKey: ["property", property.id] });
+                })
+                .catch((err) => {
+                  setDeleteError(formatActionError(err, "No se pudo restaurar."));
+                });
+            }}
+            className="rounded-lg border border-[var(--pa-border)] bg-[var(--pa-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pa-navy)]"
+          >
+            Restaurar de papelera
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                const next =
+                  (property.cicloVida ?? "activa") === "inactiva" ? "activa" : "inactiva";
+                void propertiesService
+                  .setCicloVida(property.id, next, token ?? undefined)
+                  .then(() => {
+                    queryClient.invalidateQueries({ queryKey: ["property", property.id] });
+                    queryClient.invalidateQueries({ queryKey: ["properties"] });
+                  })
+                  .catch((err) => {
+                    setDeleteError(formatActionError(err, "No se pudo cambiar el estado."));
+                  });
+              }}
+              className="rounded-lg border border-[var(--pa-border)] bg-[var(--pa-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pa-ink)]"
+            >
+              {(property.cicloVida ?? "activa") === "inactiva" ? "Reactivar" : "Marcar inactiva"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteDialogOpen(true);
+              }}
+              disabled={deletePending}
+              className="rounded-lg border border-[var(--pa-border)] bg-[var(--pa-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pa-muted)] transition-colors hover:border-[var(--pa-danger)] hover:text-[var(--pa-danger)] disabled:opacity-50"
+            >
+              Eliminar
+            </button>
+          </>
+        )}
+        </div>
       </div>
 
       {deleteError ? (
         <p className="mb-4 text-sm text-[var(--pa-danger)]">{deleteError}</p>
+      ) : null}
+      {(property.cicloVida ?? "activa") === "inactiva" ? (
+        <p className="mb-4 rounded-lg bg-[var(--pa-bg-alt)] px-3 py-2 text-sm text-[var(--pa-ink)]">
+          Esta propiedad está inactiva: no se despublicó de los canales, pero no
+          se puede publicar hasta reactivarla.
+        </p>
+      ) : null}
+      {(property.cicloVida ?? "activa") === "eliminada" ? (
+        <p className="mb-4 rounded-lg bg-[var(--pa-bg-alt)] px-3 py-2 text-sm text-[var(--pa-ink)]">
+          Está en la papelera (6 meses). Restaurarla no republica sola.
+        </p>
       ) : null}
       {deletePending && deletePendingBannerVisible ? (
         <PropertyDeletePendingBanner
@@ -1124,13 +1183,12 @@ export default function PublishWizardPage() {
             try {
               const result = await propertiesService.delete(property.id, token ?? undefined);
               setDeleteDialogOpen(false);
+              queryClient.invalidateQueries({ queryKey: ["properties"] });
               if (result.pendiente) {
                 setDeletePendingBannerVisible(true);
                 setDeletePending(true);
-              } else {
-                queryClient.invalidateQueries({ queryKey: ["properties"] });
-                router.push("/publications");
               }
+              router.push("/properties");
             } catch (err) {
               setDeleteError(formatActionError(err, "No se pudo eliminar la propiedad."));
               setDeleteDialogOpen(false);
