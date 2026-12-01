@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Phone, Trash2, Upload, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { TIPOS_BUSQUEDA } from "@/lib/tipoInmueble";
 import { formatActivityDate, formatAppointment } from "@/lib/formatRelativeTime";
 import { clientsService } from "@/services";
 import type {
@@ -66,8 +67,8 @@ const DISCARD_REASONS: { id: ClientDiscardReason; label: string }[] = [
   { id: "otro", label: "Otro" },
 ];
 
-// Mismo catálogo que Inventario (properties/[id]/page.tsx PROPERTY_TYPES).
-const PROPERTY_TYPES = ["Apartamento", "Casa", "Apartaestudio", "Oficina", "Local"];
+// Lista cerrada compartida con Calificar prospecto (src/lib/tipoInmueble.ts).
+const PROPERTY_TYPES = TIPOS_BUSQUEDA;
 
 const PAYMENT_OPTIONS: { id: ClientPaymentMethod; label: string }[] = [
   { id: "contado", label: "Contado" },
