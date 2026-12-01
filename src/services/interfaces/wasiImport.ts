@@ -32,7 +32,7 @@ export interface WasiImportService {
   preview(token?: string, viewAsAgenteId?: string): Promise<WasiInventoryPreview>;
   importBatch(
     idProperties: number[],
-    opts?: { fotos?: boolean; viewAsAgenteId?: string },
+    opts?: { viewAsAgenteId?: string },
     token?: string,
   ): Promise<WasiImportResult>;
 }

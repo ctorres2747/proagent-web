@@ -18,7 +18,6 @@ export function WasiImportModal({
 }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [fotos, setFotos] = useState(false);
 
   const previewQuery = useQuery({
     queryKey: ["wasi-inventory", viewAsAgenteId ?? "self"],
@@ -36,7 +35,7 @@ export function WasiImportModal({
     mutationFn: () =>
       wasiImportService.importBatch(
         [...selected],
-        { fotos, viewAsAgenteId: viewAsAgenteId ?? undefined },
+        { viewAsAgenteId: viewAsAgenteId ?? undefined },
         token,
       ),
     onSuccess: async () => {
@@ -87,9 +86,9 @@ export function WasiImportModal({
               Importar de WASI
             </h3>
             <p className="mt-0.5 text-[12px] text-[var(--pa-muted)]">
-              Crea fichas locales. No republica ni oculta avisos en WASI.
-              Máximo {maxLote} por lote. Traer fotos puede tardar varios
-              minutos; déjalo apagado si el lote es grande.
+              Crea fichas locales con sus fotos. No republica ni oculta avisos
+              en WASI. Máximo {maxLote} por lote — con fotos puede tardar
+              varios minutos.
             </p>
           </div>
           <button
@@ -190,19 +189,11 @@ export function WasiImportModal({
           >
             Elegir pendientes ({Math.min(pendientes.length, maxLote)})
           </button>
-          <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-[var(--pa-text-secondary)]">
-            <input
-              type="checkbox"
-              checked={fotos}
-              onChange={(e) => setFotos(e.target.checked)}
-            />
-            Traer fotos
-          </label>
           <button
             type="button"
             disabled={selected.size === 0 || importMutation.isPending}
             onClick={() => importMutation.mutate()}
-            className="rounded-[10px] bg-[var(--pa-navy)] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-50"
+            className="ml-auto rounded-[10px] bg-[var(--pa-navy)] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-50"
           >
             {importMutation.isPending
               ? "Importando…"
