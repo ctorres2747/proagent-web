@@ -11,6 +11,7 @@ import {
   type ClasificacionConversacion,
   type ConversacionWhatsApp,
   type DuenoNumero,
+  type EstadoBot,
   type DireccionMensaje,
   type PlantillaWhatsApp,
 } from "@/services/http/whatsappPruebas";
@@ -339,7 +340,96 @@ const DIRECCION: Record<DireccionMensaje, { etiqueta: string; className: string 
   entrante: { etiqueta: "Comprador", className: "mr-auto bg-[var(--pa-bg)]" },
   saliente: { etiqueta: "ProAgent", className: "ml-auto bg-[var(--pa-success-bg)]" },
   asesor_echo: { etiqueta: "Asesor (celular)", className: "ml-auto bg-[var(--pa-navy-050)]" },
+  bot: { etiqueta: "Asistente (bot)", className: "ml-auto bg-[var(--pa-warning-bg)]" },
 };
+
+const MOTIVOS_PAUSA: Record<string, string> = {
+  asesor_intervino: "el asesor escribió",
+  perfil_completo: "terminó las preguntas",
+  pidio_persona: "pidió una persona",
+  tema_complejo: "tema para el asesor",
+  no_entiende: "no entendió el nombre",
+  adjunto: "mandó un adjunto",
+};
+
+function EtiquetaBot({ c }: { c: ConversacionWhatsApp }) {
+  if (c.estado_bot === "activo") {
+    return (
+      <span className="ml-2 rounded-full bg-[var(--pa-warning-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--pa-ink)]">
+        Bot activo
+      </span>
+    );
+  }
+  if (c.estado_bot === "pausado") {
+    return (
+      <span className="ml-2 rounded-full bg-[var(--pa-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--pa-muted)]">
+        Bot pausado{c.motivo_pausa ? ` · ${MOTIVOS_PAUSA[c.motivo_pausa] ?? c.motivo_pausa}` : ""}
+      </span>
+    );
+  }
+  return null;
+}
+
+function ReiniciarBot({ conversacionId, token }: { conversacionId: number; token?: string }) {
+  const queryClient = useQueryClient();
+  const reiniciar = useMutation({
+    mutationFn: () => whatsappPruebasService.reiniciarBot(conversacionId, token),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-conversaciones"] }),
+  });
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={reiniciar.isPending}
+        onClick={() => reiniciar.mutate()}
+        className="rounded-lg border border-[var(--pa-border)] bg-white px-3 py-1.5 text-[12px] font-bold text-[var(--pa-ink)] disabled:opacity-60"
+      >
+        Reiniciar el bot en esta conversación
+      </button>
+      <span className="text-[11px] text-[var(--pa-muted)]">
+        Vuelve a empezar (saludo y preguntas) con el próximo mensaje del comprador.
+      </span>
+      {reiniciar.isError ? <span className="text-[11px] text-[var(--pa-danger)]">{mensajeError(reiniciar.error)}</span> : null}
+    </div>
+  );
+}
+
+/** Bot de 2 preguntas (épica 071, fase 3): interruptor para el número de prueba. */
+function BotWhatsApp({ token, bot }: { token?: string; bot: EstadoBot | undefined }) {
+  const queryClient = useQueryClient();
+  const cambiar = useMutation({
+    mutationFn: (activo: boolean) => whatsappPruebasService.botNumero(activo, token),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-estado"] }),
+  });
+  if (!bot) return null;
+  const linea = (ok: boolean, si: string, no: string) => (
+    <li className={ok ? "text-[var(--pa-ink)]" : "text-[var(--pa-danger)]"}>{ok ? `✓ ${si}` : `✗ ${no}`}</li>
+  );
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Bot de WhatsApp</h2>
+      <p className="mt-1 text-[12px] text-[var(--pa-muted)]">
+        Saluda a los compradores nuevos, les pide el nombre y por dónde vieron la propiedad, y se calla en cuanto el
+        asesor escribe. Solo atiende prospectos nuevos que escribieron primero.
+      </p>
+      <ul className="mt-3 space-y-1 text-[12px]">
+        {linea(bot.global, "Encendido en el servidor", "Apagado en el servidor (WHATSAPP_BOT_ENABLED)")}
+        {linea(bot.ia, `IA lista (${bot.modelo})`, "Sin IA (falta ANTHROPIC_API_KEY): pregunta igual, sin entender respuestas libres")}
+        {linea(bot.transcripcion, "Transcribe notas de voz", "Sin transcripción (falta OPENAI_API_KEY): no entiende notas de voz")}
+      </ul>
+      <label className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-[var(--pa-ink)]">
+        <input
+          type="checkbox"
+          checked={bot.numero}
+          disabled={cambiar.isPending}
+          onChange={(e) => cambiar.mutate(e.target.checked)}
+        />
+        Bot encendido para este número
+      </label>
+      {cambiar.isError ? <p className="mt-2 text-[12px] text-[var(--pa-danger)]">{mensajeError(cambiar.error)}</p> : null}
+    </section>
+  );
+}
 
 /** Las fechas llegan en UTC ("2026-11-30 14:05:00"); se muestran en la hora local. */
 function fechaLocal(valor: string | null): string {
@@ -474,6 +564,7 @@ function MensajesRecibidos({ token }: { token?: string }) {
                 <p className="text-[13px] font-semibold text-[var(--pa-ink)]">
                   {nombreConversacion(c)}
                   <EtiquetaClasificacion valor={c.clasificacion} />
+                  <EtiquetaBot c={c} />
                 </p>
                 <p className="truncate text-[12px] text-[var(--pa-muted)]">
                   {fechaLocal(c.ultima_actividad_at)} · {c.ultimo_texto ?? "—"}
@@ -483,6 +574,9 @@ function MensajesRecibidos({ token }: { token?: string }) {
                 <div className="mt-3">
                   {c.clasificacion === "por_confirmar" ? (
                     <ResolverPorConfirmar conversacionId={c.id} token={token} />
+                  ) : null}
+                  {c.clasificacion === "prospecto" && c.wa_id ? (
+                    <ReiniciarBot conversacionId={c.id} token={token} />
                   ) : null}
                   <MensajesConversacion conversacionId={c.id} token={token} />
                 </div>
@@ -707,6 +801,7 @@ export default function WhatsAppPruebasPage() {
               Meta respondió: {estado.data.error}
             </p>
           ) : null}
+          <BotWhatsApp token={tk} bot={estado.data?.bot} />
           <MensajesRecibidos token={tk} />
           <DuenoYExclusiones key={estado.data?.dueno?.username ?? "sin-dueno"} token={tk} dueno={estado.data?.dueno ?? null} />
           <EnviarMensaje token={tk} plantillas={plantillas.data?.plantillas ?? []} />
