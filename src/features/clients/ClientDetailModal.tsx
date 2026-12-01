@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Phone, Trash2, Upload, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { TIPOS_BUSQUEDA } from "@/lib/tipoInmueble";
+import { ConversacionWhatsApp } from "@/features/whatsapp/ConversacionWhatsApp";
 import { formatActivityDate, formatAppointment } from "@/lib/formatRelativeTime";
 import { clientsService } from "@/services";
 import type {
@@ -1127,6 +1128,8 @@ export function ClientDetailModal({
               </div>
             </div>
 
+            <WhatsAppSeccion clienteId={client.id} token={token ?? undefined} />
+
             <div className={section}>
               <div className={sectionTitle}>Actividad</div>
               <div className="mt-2.5">
@@ -1192,5 +1195,22 @@ function WhatsAppIcon() {
     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.76.46 3.48 1.34 5l-1.42 5.18 5.3-1.39a9.95 9.95 0 0 0 4.78 1.22h.01c5.52 0 10-4.48 10-10s-4.49-10.01-10.01-10.01Zm0 18.17h-.01a8.17 8.17 0 0 1-4.16-1.14l-.3-.18-3.14.82.84-3.06-.2-.31a8.14 8.14 0 0 1-1.25-4.3c0-4.51 3.67-8.17 8.18-8.17 2.18 0 4.23.85 5.78 2.4a8.1 8.1 0 0 1 2.39 5.78c0 4.51-3.67 8.16-8.13 8.16Zm4.47-6.12c-.25-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.25-.63.79-.78.95-.14.16-.28.18-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.39-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.28.37-.42.12-.14.16-.25.25-.41.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.42-.55-.42-.14 0-.3-.01-.46-.01-.16 0-.43.06-.65.31-.22.25-.86.84-.86 2.05 0 1.21.88 2.38 1 2.54.12.16 1.73 2.64 4.2 3.7.59.25 1.04.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.44-.59 1.64-1.15.2-.57.2-1.05.14-1.15-.06-.1-.22-.16-.47-.28Z" />
     </svg>
+  );
+}
+
+
+/** Conversación de WhatsApp del cliente (épica 071). Solo aparece si hay. */
+function WhatsAppSeccion({ clienteId, token }: { clienteId: string; token?: string }) {
+  return (
+    <ConversacionWhatsApp
+      clienteId={clienteId}
+      token={token}
+      envoltorio={(contenido) => (
+        <div className={section}>
+          <div className={sectionTitle}>WhatsApp</div>
+          <div className="mt-2.5">{contenido}</div>
+        </div>
+      )}
+    />
   );
 }
