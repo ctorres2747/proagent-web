@@ -16,6 +16,7 @@ import {
   prospectRelativeTimeStyle,
 } from "@/lib/formatRelativeTime";
 import { Toast } from "@/components/Toast";
+import { TIPOS_BUSQUEDA, tipoDeBusqueda } from "@/lib/tipoInmueble";
 import { WhatsAppPorConfirmar } from "@/features/prospects/WhatsAppPorConfirmar";
 
 const TABS: { id: ProspectTab; label: string }[] = [
@@ -70,14 +71,14 @@ function qualifyMissingFields(
   presMin: string,
   presMax: string,
   zonas: string,
-  tipos: string,
+  tipos: string[],
 ): string[] {
   const missing: string[] = [];
   if (!tempChosen) missing.push("temperatura");
   if (!presMin.trim() || !presMax.trim()) missing.push("presupuesto");
   else if (Number(presMin) > Number(presMax)) missing.push("presupuesto (mín ≤ máx)");
   if (!zonas.trim()) missing.push("zonas");
-  if (!tipos.trim()) missing.push("tipos de inmueble");
+  if (tipos.length === 0) missing.push("tipo de inmueble");
   return missing;
 }
 
@@ -99,7 +100,7 @@ export default function ProspectsPage() {
   const [presMin, setPresMin] = useState("");
   const [presMax, setPresMax] = useState("");
   const [zonas, setZonas] = useState("");
-  const [tipos, setTipos] = useState("");
+  const [tipos, setTipos] = useState<string[]>([]);
   const [formaPago, setFormaPago] = useState<"contado" | "credito" | "mixto">("credito");
   // Solo para prospectos de WhatsApp: WhatsApp es el medio, no el origen.
   const [canalOrigen, setCanalOrigen] = useState<ClientChannel>("otro");
@@ -164,7 +165,7 @@ export default function ProspectsPage() {
           presupuestoMin: Number(presMin),
           presupuestoMax: Number(presMax),
           zonas: zonas.split(",").map((z) => z.trim()).filter(Boolean),
-          tiposInmueble: tipos.split(",").map((t) => t.trim()).filter(Boolean),
+          tiposInmueble: tipos,
           formaPago,
           ...(p.canal === "whatsapp" ? { canal: canalOrigen } : {}),
         },
@@ -219,7 +220,7 @@ export default function ProspectsPage() {
     setPresMin("");
     setPresMax("");
     setZonas("");
-    setTipos("");
+    setTipos([]);
     setFormaPago("credito");
     setCanalOrigen("otro");
     setQualifyTarget(p);
@@ -227,7 +228,8 @@ export default function ProspectsPage() {
       void propertiesService.get(p.fichaId, token).then((prop) => {
         const zona = [prop.barrio, prop.municipio].filter(Boolean).join(", ");
         if (zona) setZonas(zona);
-        if (prop.tipo) setTipos(prop.tipo);
+        const tipoFicha = tipoDeBusqueda(prop.tipo);
+        if (tipoFicha) setTipos([tipoFicha]);
         if (prop.precio != null && prop.precio > 0) {
           const mm = Math.round(prop.precio / 1_000_000);
           setPresMin(String(Math.max(1, mm - 50)));
@@ -558,12 +560,29 @@ export default function ProspectsPage() {
               onChange={(e) => setZonas(e.target.value)}
               className="mt-3 w-full rounded-lg border px-3 py-2 text-sm"
             />
-            <input
-              placeholder="Tipos inmueble (separados por coma)"
-              value={tipos}
-              onChange={(e) => setTipos(e.target.value)}
-              className="mt-3 w-full rounded-lg border px-3 py-2 text-sm"
-            />
+            <div className="mt-3">
+              <p className="text-[12px] font-semibold text-[var(--pa-ink)]">Tipo de inmueble</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {TIPOS_BUSQUEDA.map((t) => {
+                  const activo = tipos.includes(t);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={activo}
+                      onClick={() =>
+                        setTipos((actual) => (activo ? actual.filter((x) => x !== t) : [...actual, t]))
+                      }
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                        activo ? "bg-[var(--pa-navy)] text-white" : "bg-[#F1F3F5]"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="mt-3 flex gap-2">
               {(["contado", "credito", "mixto"] as const).map((fp) => (
                 <button
