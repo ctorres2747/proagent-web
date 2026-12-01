@@ -7,7 +7,7 @@ import { Download, Plus, Trash2 } from "lucide-react";
 import { useAgentView } from "@/features/agentView/AgentViewProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { propertiesService, fichasService } from "@/services";
-import type { Property } from "@/services/interfaces/properties";
+import type { CicloVida, Property } from "@/services/interfaces/properties";
 import { CompletenessBar } from "@/components/CompletenessBar";
 import { CoverImage } from "@/components/CoverImage";
 import { FilterDropdown } from "@/components/FilterDropdown";
@@ -40,6 +40,11 @@ import { WasiImportModal } from "@/features/properties/WasiImportModal";
 
 const FILTER_TYPES = ["Todos", "Apartamento", "Casa", "Local", "Lote", "Oficina", "Finca"];
 const FILTER_ESTADOS = ["Todos", "Incompleto", "Casi listo", "Completo"];
+const CICLO_CHIPS: { id: CicloVida; label: string }[] = [
+  { id: "activa", label: "Activas" },
+  { id: "inactiva", label: "Inactivas" },
+  { id: "eliminada", label: "Papelera" },
+];
 
 type FilterKey = "tipo" | "municipio" | "estado" | "precio";
 
@@ -66,6 +71,7 @@ export default function PropertiesPage() {
     null,
   );
   const [wasiImportOpen, setWasiImportOpen] = useState(false);
+  const [cicloVida, setCicloVida] = useState<CicloVida>("activa");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -112,8 +118,8 @@ export default function PropertiesPage() {
   }, [token, router, queryClient, creatingFromLead]);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["properties"],
-    queryFn: () => propertiesService.list(token ?? undefined),
+    queryKey: ["properties", cicloVida],
+    queryFn: () => propertiesService.list(token ?? undefined, { cicloVida }),
   });
 
   const municipioOptions = useMemo(
@@ -187,14 +193,42 @@ export default function PropertiesPage() {
     mutationFn: (id: string) => propertiesService.delete(id, token ?? undefined),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["properties"] });
-      // `pendiente: true` = el anuncio de Marketplace se cierra en segundo
-      // plano (worker de la PC) -- la propiedad sigue viva hasta que
-      // confirme, no se borra en este mismo request (ver publication_remove.py).
       setDeletePendingNotice(result.pendiente);
+      setToast({
+        message: result.pendiente
+          ? "En papelera. Marketplace puede tardar en cerrar el anuncio."
+          : "Propiedad movida a la papelera (6 meses).",
+      });
+    },
+    onError: (err) => {
+      setToast({
+        message:
+          err instanceof ApiError && err.message
+            ? err.message
+            : "No se pudo eliminar. Si ves canales inactivos, recarga e inténtalo de nuevo.",
+        type: "error",
+      });
     },
     onSettled: () => {
       setDeletingId(null);
       setDeleteTarget(null);
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: (id: string) => propertiesService.restore(id, token ?? undefined),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["properties"] });
+      setToast({ message: "Propiedad restaurada al inventario activo." });
+    },
+    onError: (err) => {
+      setToast({
+        message:
+          err instanceof ApiError && err.message
+            ? err.message
+            : "No se pudo restaurar.",
+        type: "error",
+      });
     },
   });
 
@@ -229,7 +263,9 @@ export default function PropertiesPage() {
           <p className="mt-1 text-[13px] text-[var(--pa-muted)]">
             {isLoading
               ? "Cargando inventario…"
-              : `${filtered.length} de ${data?.length ?? 0} inmuebles · datos y completitud`}
+              : `${filtered.length} de ${data?.length ?? 0} inmuebles · ${
+                  CICLO_CHIPS.find((c) => c.id === cicloVida)?.label ?? "Activas"
+                }`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -255,6 +291,22 @@ export default function PropertiesPage() {
       </div>
 
       <div className="mb-6 rounded-xl border border-[#E4E8EC] bg-[var(--pa-surface)] p-3">
+        <div className="mb-3 flex flex-wrap gap-2">
+          {CICLO_CHIPS.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setCicloVida(chip.id)}
+              className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
+                cicloVida === chip.id
+                  ? "bg-[var(--pa-navy)] text-white"
+                  : "bg-[var(--pa-bg)] text-[var(--pa-ink)] hover:bg-[var(--pa-border)]"
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
         <div className="mb-3">
           <PropertySearchInput value={search} onChange={setSearch} />
         </div>
@@ -397,7 +449,9 @@ export default function PropertiesPage() {
               p={p}
               onClick={() => open(p)}
               onDelete={() => onDelete(p)}
+              onRestore={() => restoreMutation.mutate(p.id)}
               deleting={deletingId === p.id}
+              restoring={restoreMutation.isPending && restoreMutation.variables === p.id}
             />
           ))}
         </div>
@@ -409,7 +463,11 @@ export default function PropertiesPage() {
           startIndex={offset}
           onOpen={open}
           onDelete={onDelete}
+          onRestore={(p) => restoreMutation.mutate(p.id)}
           deletingId={deletingId}
+          restoringId={
+            restoreMutation.isPending ? restoreMutation.variables ?? null : null
+          }
         />
       )}
 
@@ -462,12 +520,16 @@ function PropertyCard({
   p,
   onClick,
   onDelete,
+  onRestore,
   deleting,
+  restoring,
 }: {
   p: Property;
   onClick: () => void;
   onDelete: () => void;
+  onRestore: () => void;
   deleting: boolean;
+  restoring: boolean;
 }) {
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-3.5 text-left transition-shadow hover:shadow-sm">
@@ -506,14 +568,25 @@ function PropertyCard({
           ) : null}
         </div>
       </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={deleting}
-        className="mt-3 self-start text-xs font-bold text-[var(--pa-danger)] hover:underline disabled:opacity-50"
-      >
-        {deleting ? "Eliminando…" : "Eliminar"}
-      </button>
+      {p.cicloVida === "eliminada" ? (
+        <button
+          type="button"
+          onClick={onRestore}
+          disabled={restoring}
+          className="mt-3 self-start text-xs font-bold text-[var(--pa-navy)] hover:underline disabled:opacity-50"
+        >
+          {restoring ? "Restaurando…" : "Restaurar"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={deleting}
+          className="mt-3 self-start text-xs font-bold text-[var(--pa-danger)] hover:underline disabled:opacity-50"
+        >
+          {deleting ? "Moviendo…" : "Eliminar"}
+        </button>
+      )}
     </div>
   );
 }
@@ -523,13 +596,17 @@ function PropertyTable({
   startIndex = 0,
   onOpen,
   onDelete,
+  onRestore,
   deletingId,
+  restoringId,
 }: {
   properties: Property[];
   startIndex?: number;
   onOpen: (p: Property) => void;
   onDelete: (p: Property) => void;
+  onRestore: (p: Property) => void;
   deletingId: string | null;
+  restoringId: string | null;
 }) {
   const cols =
     "grid-cols-[36px_64px_minmax(0,2fr)_minmax(92px,1fr)_minmax(124px,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_44px]";
@@ -605,16 +682,29 @@ function PropertyTable({
               </p>
             ) : null}
           </button>
-          <button
-            type="button"
-            onClick={() => onDelete(p)}
-            disabled={deletingId === p.id}
-            aria-label={`Eliminar ${p.titulo || p.code}`}
-            title="Eliminar propiedad"
-            className="flex h-8 w-8 items-center justify-center justify-self-end rounded-lg text-[var(--pa-muted)] transition-colors hover:bg-[var(--pa-danger-bg)] hover:text-[var(--pa-danger)] disabled:opacity-50"
-          >
-            {deletingId === p.id ? "…" : <Trash2 size={16} aria-hidden />}
-          </button>
+          {p.cicloVida === "eliminada" ? (
+            <button
+              type="button"
+              onClick={() => onRestore(p)}
+              disabled={restoringId === p.id}
+              aria-label={`Restaurar ${p.titulo || p.code}`}
+              title="Restaurar"
+              className="justify-self-end text-[11px] font-bold text-[var(--pa-navy)] hover:underline disabled:opacity-50"
+            >
+              {restoringId === p.id ? "…" : "Restaurar"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onDelete(p)}
+              disabled={deletingId === p.id}
+              aria-label={`Eliminar ${p.titulo || p.code}`}
+              title="Mover a papelera"
+              className="flex h-8 w-8 items-center justify-center justify-self-end rounded-lg text-[var(--pa-muted)] transition-colors hover:bg-[var(--pa-danger-bg)] hover:text-[var(--pa-danger)] disabled:opacity-50"
+            >
+              {deletingId === p.id ? "…" : <Trash2 size={16} aria-hidden />}
+            </button>
+          )}
         </div>
       ))}
     </div>

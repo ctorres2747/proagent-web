@@ -2,6 +2,8 @@ import type { ChannelId, ChannelStatus } from "@/design-system/channels";
 
 export type Intent = "Venta" | "Arriendo";
 export type Condition = "Nuevo" | "Usado" | "Proyecto" | "En construcción";
+/** Inventario: activa / inactiva / papelera. Distinto de completitud. */
+export type CicloVida = "activa" | "inactiva" | "eliminada";
 
 export interface PropertyChannel {
   id: ChannelId;
@@ -158,10 +160,13 @@ export interface Property {
    * has the pre-save photo. Empty when nothing was published or banners are clear.
    */
   canalesConFotosDesactualizadas: string[];
+  /** Default activa. Ver docs/ciclo-vida-inventario.md en el API. */
+  cicloVida?: CicloVida;
+  eliminadaEn?: string | null;
 }
 
 export interface PropertiesService {
-  list(token?: string): Promise<Property[]>;
+  list(token?: string, opts?: { cicloVida?: CicloVida }): Promise<Property[]>;
   get(id: string, token?: string): Promise<Property>;
   create(
     data: Partial<
@@ -256,6 +261,12 @@ export interface PropertiesService {
    * el worker de la PC) — la propiedad sigue existiendo hasta que se
    * confirme; `false` = ya se borró del todo en este mismo request. */
   delete(id: string, token?: string): Promise<{ pendiente: boolean }>;
+  setCicloVida(
+    id: string,
+    cicloVida: "activa" | "inactiva",
+    token?: string,
+  ): Promise<Property>;
+  restore(id: string, token?: string): Promise<Property>;
   uploadPhotos(id: string, files: File[], token?: string): Promise<Property>;
   reorderPhotos(
     id: string,

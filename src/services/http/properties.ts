@@ -1,4 +1,5 @@
 import type {
+  CicloVida,
   Intent,
   PhotoEditPoll,
   PhotoEditSave,
@@ -97,6 +98,8 @@ interface RawProperty {
   source_url?: string | null;
   canales_con_fotos_desactualizadas?: string[] | null;
   canalesConFotosDesactualizadas?: string[] | null;
+  ciclo_vida?: string | null;
+  eliminada_en?: string | null;
 }
 
 function num(v: number | string | null | undefined): number | null {
@@ -243,6 +246,11 @@ function mapProperty(raw: RawProperty): Property {
     capturedAt: raw.captured_at ?? null,
     sourceUrl: raw.source_url ?? null,
     canalesConFotosDesactualizadas: mapStaleChannels(raw),
+    cicloVida:
+      raw.ciclo_vida === "inactiva" || raw.ciclo_vida === "eliminada"
+        ? raw.ciclo_vida
+        : "activa",
+    eliminadaEn: raw.eliminada_en ?? null,
   };
 }
 
@@ -310,8 +318,11 @@ function toWriteBody(
 }
 
 export const propertiesService: PropertiesService = {
-  async list(token?: string): Promise<Property[]> {
-    const raw = await apiFetch<RawProperty[]>(LIST_PATH, { token });
+  async list(token?: string, opts?: { cicloVida?: CicloVida }): Promise<Property[]> {
+    const raw = await apiFetch<RawProperty[]>(LIST_PATH, {
+      token,
+      query: { ciclo_vida: opts?.cicloVida ?? "activa" },
+    });
     return Array.isArray(raw) ? raw.map(mapProperty) : [];
   },
   async get(id: string, token?: string): Promise<Property> {
@@ -340,6 +351,21 @@ export const propertiesService: PropertiesService = {
       token,
     });
     return { pendiente: Boolean(res.pendiente) };
+  },
+  async setCicloVida(id, cicloVida, token?: string): Promise<Property> {
+    const raw = await apiFetch<RawProperty>(`${detailPath(id)}/ciclo-vida`, {
+      method: "PATCH",
+      token,
+      body: { ciclo_vida: cicloVida },
+    });
+    return mapProperty(raw);
+  },
+  async restore(id: string, token?: string): Promise<Property> {
+    const raw = await apiFetch<RawProperty>(`${detailPath(id)}/restore`, {
+      method: "POST",
+      token,
+    });
+    return mapProperty(raw);
   },
   async uploadPhotos(id, files, token?: string): Promise<Property> {
     const form = new FormData();

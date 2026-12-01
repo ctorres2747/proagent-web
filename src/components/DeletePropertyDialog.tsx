@@ -59,7 +59,7 @@ export function DeletePropertyDialog({
             onClick={onConfirm}
             className="rounded-[10px] bg-[var(--pa-danger)] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
           >
-            {busy ? "Eliminando…" : "Eliminar permanentemente"}
+            {busy ? "Moviendo…" : "Mover a papelera"}
           </button>
         </div>
       </div>
