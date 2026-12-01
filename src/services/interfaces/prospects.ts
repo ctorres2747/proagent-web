@@ -12,6 +12,9 @@ export interface Prospect {
   nombre: string;
   telefono: string;
   canal: ProspectChannel;
+  /** Lo que el comprador le contestó al bot de WhatsApp ("¿por dónde viste la
+   * propiedad?"): se propone como canal al calificarlo. */
+  canalOrigen: string | null;
   mensaje: string | null;
   fichaId: string | null;
   propertyCode: string | null;

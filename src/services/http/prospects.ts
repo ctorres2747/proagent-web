@@ -12,6 +12,7 @@ function mapProspect(raw: Record<string, unknown>): Prospect {
     nombre: String(raw.nombre),
     telefono: String(raw.telefono),
     canal: raw.canal as Prospect["canal"],
+    canalOrigen: (raw.canal_origen as string) ?? null,
     mensaje: (raw.mensaje as string) ?? null,
     fichaId: raw.ficha_id ? String(raw.ficha_id) : null,
     propertyCode: (raw.property_code as string) ?? null,
