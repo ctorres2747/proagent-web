@@ -18,6 +18,7 @@ import {
 import { Toast } from "@/components/Toast";
 import { TIPOS_BUSQUEDA, tipoDeBusqueda } from "@/lib/tipoInmueble";
 import { WhatsAppPorConfirmar } from "@/features/prospects/WhatsAppPorConfirmar";
+import { ConversacionWhatsApp } from "@/features/whatsapp/ConversacionWhatsApp";
 
 const TABS: { id: ProspectTab; label: string }[] = [
   { id: "new", label: "Sin revisar" },
@@ -92,6 +93,7 @@ export default function ProspectsPage() {
   const [qualifyTarget, setQualifyTarget] = useState<Prospect | null>(null);
   const [discardTarget, setDiscardTarget] = useState<Prospect | null>(null);
   const [mergeTarget, setMergeTarget] = useState<Prospect | null>(null);
+  const [conversacionTarget, setConversacionTarget] = useState<Prospect | null>(null);
   const [undo, setUndo] = useState<{ id: string; label: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; type?: "error" } | null>(null);
 
@@ -494,6 +496,16 @@ export default function ProspectsPage() {
                                 type="button"
                                 className="block w-full rounded-lg px-3 py-2 text-left text-[12px]"
                                 onClick={() => {
+                                  setConversacionTarget(p);
+                                  setMenuId(null);
+                                }}
+                              >
+                                Ver conversación de WhatsApp
+                              </button>
+                              <button
+                                type="button"
+                                className="block w-full rounded-lg px-3 py-2 text-left text-[12px]"
+                                onClick={() => {
                                   setMergeTarget(p);
                                   setMenuId(null);
                                 }}
@@ -635,6 +647,29 @@ export default function ProspectsPage() {
               >
                 Convertir en cliente
               </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {conversacionTarget ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-[560px] rounded-2xl bg-white p-6">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="font-extrabold">WhatsApp — {conversacionTarget.nombre}</h2>
+              <button type="button" className="text-sm" onClick={() => setConversacionTarget(null)}>
+                Cerrar
+              </button>
+            </div>
+            <div className="mt-4">
+              <ConversacionWhatsApp
+                prospectoId={conversacionTarget.id}
+                token={token ?? undefined}
+                onBorrada={() => {
+                  setConversacionTarget(null);
+                  setToast({ message: "Datos borrados: el número quedó excluido" });
+                }}
+              />
             </div>
           </div>
         </div>
