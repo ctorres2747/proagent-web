@@ -222,7 +222,12 @@ export default function ProspectsPage() {
     setZonas("");
     setTipos([]);
     setFormaPago("credito");
-    setCanalOrigen("otro");
+    // Si el comprador ya le contestó al bot por dónde vio el inmueble, se propone.
+    setCanalOrigen(
+      p.canalOrigen && (CLIENT_CHANNEL_ORDER as readonly string[]).includes(p.canalOrigen)
+        ? (p.canalOrigen as ClientChannel)
+        : "otro",
+    );
     setQualifyTarget(p);
     if (p.fichaId && token) {
       void propertiesService.get(p.fichaId, token).then((prop) => {

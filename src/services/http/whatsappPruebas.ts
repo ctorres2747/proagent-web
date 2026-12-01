@@ -11,10 +11,22 @@ export interface DuenoNumero {
   nombre: string | null;
 }
 
+/** Bot de WhatsApp (fase 3): interruptores y claves de IA en el servidor. */
+export interface EstadoBot {
+  global: boolean;
+  numero: boolean;
+  ia: boolean;
+  transcripcion: boolean;
+  modelo: string;
+}
+
+export type EstadoBotConversacion = "inactivo" | "activo" | "pausado";
+
 export interface WhatsAppPruebasEstado {
   configurado: boolean;
   faltan: string[];
   dueno: DuenoNumero | null;
+  bot?: EstadoBot;
   numero: { numero: string | null; nombre_verificado: string | null; calidad: string | null } | null;
   error?: string;
 }
@@ -52,6 +64,8 @@ export interface ConversacionWhatsApp {
   lead_id: number | null;
   /** Quién escribió primero. El bot nunca entra si fue el asesor. */
   iniciada_por: "asesor" | "comprador" | null;
+  estado_bot: EstadoBotConversacion | null;
+  motivo_pausa: string | null;
 }
 
 /** Cómo entró el número al CRM (backend/whatsapp_crm.py). */
@@ -70,7 +84,7 @@ export interface ExclusionWhatsApp {
   creado_at: string;
 }
 
-export type DireccionMensaje = "entrante" | "saliente" | "asesor_echo";
+export type DireccionMensaje = "entrante" | "saliente" | "asesor_echo" | "bot";
 
 export interface MensajeWhatsApp {
   id: number;
@@ -152,6 +166,19 @@ export const whatsappPruebasService = {
       method: "POST",
       token,
       body: { motivo: null },
+    }),
+
+  botNumero: (activo: boolean, token?: string) =>
+    apiFetch<{ bot: EstadoBot }>("/api/web/whatsapp/pruebas/numero/bot", {
+      method: "PUT",
+      token,
+      body: { activo },
+    }),
+
+  reiniciarBot: (conversacionId: number, token?: string) =>
+    apiFetch<{ ok: boolean }>(`/api/web/whatsapp/pruebas/conversaciones/${conversacionId}/bot/reiniciar`, {
+      method: "POST",
+      token,
     }),
 
   crearPlantilla: (
