@@ -64,7 +64,7 @@ export const wasiImportService: WasiImportService = {
       method: "POST",
       token,
       query: viewAsQuery(opts?.viewAsAgenteId),
-      body: { id_properties: idProperties, fotos: opts?.fotos ?? false },
+      body: { id_properties: idProperties },
     });
     return {
       created: raw.created,
