@@ -369,14 +369,16 @@ export default function ProspectsPage() {
                 >
                   {meta.title}
                 </div>
-                <div className="overflow-hidden rounded-b-lg border border-t-0 border-[var(--pa-border)]">
+                {/* Sin overflow-hidden: cortaba el menú "…" de la última fila.
+                    Las esquinas las redondea cada fila (last:rounded-b-lg). */}
+                <div className="rounded-b-lg border border-t-0 border-[var(--pa-border)]">
                   {rows.length ? (
                     rows.map((p) => {
                     const rel = prospectRelativeTimeStyle(p.lastInteractionAt);
                     return (
                       <div
                         key={p.id}
-                        className="grid grid-cols-1 items-center gap-2 border-t border-[#EEF0F3] bg-white px-5 py-3 md:grid-cols-[1.2fr_40px_2fr_92px_186px]"
+                        className="grid grid-cols-1 items-center gap-2 border-t border-[#EEF0F3] bg-white px-5 py-3 last:rounded-b-lg md:grid-cols-[1.2fr_40px_2fr_92px_186px]"
                         style={{ boxShadow: `inset 3px 0 0 ${meta.border}` }}
                       >
                         <div>
@@ -529,7 +531,7 @@ export default function ProspectsPage() {
                     );
                     })
                   ) : (
-                    <div className="bg-white px-5 py-4 text-[12px] text-[var(--pa-muted)]">
+                    <div className="rounded-b-lg bg-white px-5 py-4 text-[12px] text-[var(--pa-muted)]">
                       Sin prospectos en este grupo.
                     </div>
                   )}

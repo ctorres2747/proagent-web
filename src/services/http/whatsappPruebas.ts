@@ -91,6 +91,8 @@ export interface MensajeWhatsApp {
   direccion: DireccionMensaje;
   tipo: string;
   texto: string | null;
+  /** El texto es la transcripción de una nota de voz. */
+  transcripcion?: boolean;
   estado_entrega: string | null;
   error: string | null;
   fecha: string;
