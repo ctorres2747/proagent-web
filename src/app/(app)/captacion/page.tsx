@@ -49,6 +49,7 @@ const COLUMNS: LeadEstado[] = [
   "En contacto",
   "Captado",
   "Descartado",
+  "Vendida",
 ];
 
 type FilterKey =
@@ -787,7 +788,7 @@ export default function CaptacionPage() {
 
       {!isLoading && !isError && (
         <div className="min-h-0 flex-1">
-          <div className="grid min-h-[420px] min-w-0 grid-cols-4 gap-3">
+          <div className="grid min-h-[420px] min-w-0 grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             {COLUMNS.map((estado) => (
               <section
                 key={estado}

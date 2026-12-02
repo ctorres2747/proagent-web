@@ -65,7 +65,7 @@ function mapProxima(raw: RawProxima | null | undefined): ProximaActividad | null
   if (!raw) return null;
   return {
     id: raw.id,
-    tipo: raw.tipo as LeadActivityType,
+    tipo: (raw.tipo === "llamada" ? "recontactar" : raw.tipo) as LeadActivityType,
     titulo: raw.titulo ?? null,
     fechaHora: raw.fecha_hora,
     todoElDia: Boolean(raw.todo_el_dia),

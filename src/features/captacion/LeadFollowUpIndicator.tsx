@@ -151,7 +151,7 @@ function AgendarPopover({
   onClose,
   onSave,
   pending,
-  defaultTipo = "llamada",
+  defaultTipo = "recontactar",
   anchorRef,
 }: {
   onClose: () => void;

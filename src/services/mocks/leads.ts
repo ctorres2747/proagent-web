@@ -16,6 +16,7 @@ const BOARD_ESTADOS: LeadEstado[] = [
   "En contacto",
   "Captado",
   "Descartado",
+  "Vendida",
 ];
 
 const mockLeads: Lead[] = [
@@ -97,7 +98,7 @@ const mockLeads: Lead[] = [
     enRevision: false,
     proximaActividad: {
       id: 2,
-      tipo: "llamada",
+      tipo: "recontactar",
       titulo: "Llamada",
       fechaHora: "2026-11-20T10:00:00-05:00",
       todoElDia: false,
@@ -148,7 +149,7 @@ const mockActivities: Record<number, LeadActivity[]> = {
   103: [
     {
       id: 2,
-      tipo: "llamada",
+      tipo: "recontactar",
       titulo: "Llamada",
       fechaHora: "2026-11-20T10:00:00-05:00",
       todoElDia: false,
@@ -222,7 +223,7 @@ export const leadsService: LeadsService = {
       ...current,
       ...data,
       estado: data.estado ?? current.estado,
-      enRevision: ["Captado", "Descartado", "Archivado"].includes(
+      enRevision: ["Captado", "Descartado", "Vendida", "Archivado"].includes(
         data.estado ?? current.estado,
       )
         ? false

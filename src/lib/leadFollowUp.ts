@@ -1,4 +1,7 @@
-import type { ProximaActividad } from "@/services/interfaces/leads";
+import type {
+  LeadActivityType,
+  ProximaActividad,
+} from "@/services/interfaces/leads";
 
 export const BOGOTA_TZ = "America/Bogota";
 
@@ -150,9 +153,22 @@ export function composeFechaHoraIso(fecha: string, hora: string): string {
   return `${fecha}T${hora}:00-05:00`;
 }
 
-export const TIPO_ACTIVIDAD_LABEL: Record<string, string> = {
-  llamada: "Llamada",
+export const TIPO_ACTIVIDAD_LABEL: Record<LeadActivityType, string> = {
+  recontactar: "Recontactar",
+  falta_direccion: "Falta dirección",
+  no_responde: "No responde",
+  pendiente_aprobacion: "Pendiente aprobación",
   whatsapp: "WhatsApp",
   visita: "Visita",
   otro: "Otro",
 };
+
+export const TIPOS_ACTIVIDAD: LeadActivityType[] = [
+  "recontactar",
+  "falta_direccion",
+  "no_responde",
+  "pendiente_aprobacion",
+  "whatsapp",
+  "visita",
+  "otro",
+];

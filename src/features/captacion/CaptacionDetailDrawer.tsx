@@ -18,6 +18,7 @@ const ESTADO_OPTIONS: LeadEstado[] = [
   "En contacto",
   "Captado",
   "Descartado",
+  "Vendida",
 ];
 
 const field =
@@ -204,6 +205,11 @@ export function CaptacionDetailDrawer({
                   </option>
                 ))}
               </select>
+              {draft.estado === "Vendida" ? (
+                <p className="mt-1.5 text-[12px] text-[var(--pa-muted)]">
+                  Ya no está disponible: la vendieron por otro lado.
+                </p>
+              ) : null}
               {estadoBlockedMessage ? (
                 <p className="mt-1.5 text-[12px] text-[var(--pa-danger)]">
                   {estadoBlockedMessage}
