@@ -5,6 +5,7 @@ import {
   composeFechaHoraIso,
   defaultAgendarParts,
   TIPO_ACTIVIDAD_LABEL,
+  TIPOS_ACTIVIDAD,
 } from "@/lib/leadFollowUp";
 import type {
   LeadActivityCreate,
@@ -14,7 +15,7 @@ import type {
 export function AgendarForm({
   onSave,
   pending,
-  defaultTipo = "llamada",
+  defaultTipo = "recontactar",
   compact = false,
   onCancel,
   submitLabel = "Agendar",
@@ -65,13 +66,11 @@ export function AgendarForm({
           onChange={(e) => setTipo(e.target.value as LeadActivityType)}
           className={field}
         >
-          {(Object.keys(TIPO_ACTIVIDAD_LABEL) as LeadActivityType[]).map(
-            (key) => (
-              <option key={key} value={key}>
-                {TIPO_ACTIVIDAD_LABEL[key]}
-              </option>
-            ),
-          )}
+          {TIPOS_ACTIVIDAD.map((key) => (
+            <option key={key} value={key}>
+              {TIPO_ACTIVIDAD_LABEL[key]}
+            </option>
+          ))}
         </select>
       </label>
       <label className={compact ? "mb-1.5 block" : "mb-3 block"}>

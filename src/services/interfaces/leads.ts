@@ -6,7 +6,14 @@ export type LeadEstado =
   | "Vendida"
   | "Archivado";
 
-export type LeadActivityType = "llamada" | "whatsapp" | "visita" | "otro";
+export type LeadActivityType =
+  | "recontactar"
+  | "falta_direccion"
+  | "no_responde"
+  | "pendiente_aprobacion"
+  | "whatsapp"
+  | "visita"
+  | "otro";
 export type LeadActivityStatus = "pendiente" | "completada" | "cancelada";
 
 export interface ProximaActividad {

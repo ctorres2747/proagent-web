@@ -98,7 +98,7 @@ const mockLeads: Lead[] = [
     enRevision: false,
     proximaActividad: {
       id: 2,
-      tipo: "llamada",
+      tipo: "recontactar",
       titulo: "Llamada",
       fechaHora: "2026-11-20T10:00:00-05:00",
       todoElDia: false,
@@ -149,7 +149,7 @@ const mockActivities: Record<number, LeadActivity[]> = {
   103: [
     {
       id: 2,
-      tipo: "llamada",
+      tipo: "recontactar",
       titulo: "Llamada",
       fechaHora: "2026-11-20T10:00:00-05:00",
       todoElDia: false,
