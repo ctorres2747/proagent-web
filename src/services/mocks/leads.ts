@@ -16,6 +16,7 @@ const BOARD_ESTADOS: LeadEstado[] = [
   "En contacto",
   "Captado",
   "Descartado",
+  "Vendida",
 ];
 
 const mockLeads: Lead[] = [
@@ -222,7 +223,7 @@ export const leadsService: LeadsService = {
       ...current,
       ...data,
       estado: data.estado ?? current.estado,
-      enRevision: ["Captado", "Descartado", "Archivado"].includes(
+      enRevision: ["Captado", "Descartado", "Vendida", "Archivado"].includes(
         data.estado ?? current.estado,
       )
         ? false

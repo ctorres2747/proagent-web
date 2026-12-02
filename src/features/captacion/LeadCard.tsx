@@ -12,7 +12,7 @@ import { formatLeadPrice } from "@/lib/format";
 import { capturedAtLabel } from "@/lib/formatCapturedAt";
 import type { Lead, LeadActivityCreate } from "@/services/interfaces/leads";
 
-/** Lead card compacta — cabe en 4 columnas dentro del max-w compartido del shell. */
+/** Lead card compacta — cabe en 5 columnas dentro del max-w compartido del shell. */
 export function LeadCard({
   lead,
   active,

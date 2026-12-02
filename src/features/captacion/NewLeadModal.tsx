@@ -14,6 +14,7 @@ const ESTADOS: LeadEstado[] = [
   "Pendiente",
   "En contacto",
   "Descartado",
+  "Vendida",
 ];
 
 export function NewLeadModal({

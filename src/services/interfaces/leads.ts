@@ -3,6 +3,7 @@ export type LeadEstado =
   | "En contacto"
   | "Captado"
   | "Descartado"
+  | "Vendida"
   | "Archivado";
 
 export type LeadActivityType = "llamada" | "whatsapp" | "visita" | "otro";
