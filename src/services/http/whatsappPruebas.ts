@@ -98,7 +98,36 @@ export interface MensajeWhatsApp {
   fecha: string;
 }
 
+/** Números con asesor dueño: el de prueba y los conectados por "Conectar mi
+ * WhatsApp". Aquí se enciende el bot del número de cada asesor. */
+export interface NumeroConectado {
+  phone_number_id: string;
+  numero: string | null;
+  prueba: boolean;
+  dueno: string | null;
+  dueno_username: string | null;
+  estado: "conectado" | "desconectado" | null;
+  conectado_at: string | null;
+  motivo_desconexion: string | null;
+  sync_contactos: string | null;
+  sync_historial: string | null;
+  historial_progreso: number | null;
+  bot: boolean;
+  contactos: number;
+  conversaciones_conocidas: number;
+}
+
 export const whatsappPruebasService = {
+  numeros: (token?: string) =>
+    apiFetch<{ numeros: NumeroConectado[] }>("/api/web/whatsapp/pruebas/numeros", { token }),
+
+  botDeNumero: (phoneNumberId: string, activo: boolean, token?: string) =>
+    apiFetch<{ ok: boolean }>(`/api/web/whatsapp/pruebas/numeros/${encodeURIComponent(phoneNumberId)}/bot`, {
+      method: "PUT",
+      token,
+      body: { activo },
+    }),
+
   estado: (token?: string) =>
     apiFetch<WhatsAppPruebasEstado>("/api/web/whatsapp/pruebas", { token }),
 

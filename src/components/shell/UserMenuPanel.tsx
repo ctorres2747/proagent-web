@@ -53,6 +53,7 @@ export function UserMenuPanel({
         ...conectarWhatsApp,
         { label: "Soporte · Flota", path: "/soporte" },
         { label: "WhatsApp · Pruebas", path: "/whatsapp-pruebas" },
+        { label: "WhatsApp · Piloto", path: "/whatsapp-piloto" },
       ]
     : [...USER_MENU_ITEMS, ...conectarWhatsApp];
 

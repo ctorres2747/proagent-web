@@ -394,12 +394,92 @@ function ReiniciarBot({ conversacionId, token }: { conversacionId: number; token
   );
 }
 
+const SYNC: Record<string, string> = {
+  pedido: "pedido a Meta",
+  recibido: "recibido",
+  recibiendo: "recibiendo",
+  completo: "completo",
+  rechazado: "no lo compartió",
+  error: "falló",
+};
+
+/** Números con asesor dueño (el de prueba y los de "Conectar mi WhatsApp"):
+ * estado de la conexión y de la carga, y el bot de cada uno. */
+function NumerosConectados({ token }: { token?: string }) {
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["whatsapp-pruebas-numeros"],
+    queryFn: () => whatsappPruebasService.numeros(token),
+    refetchInterval: 30_000,
+  });
+  const cambiar = useMutation({
+    mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
+      whatsappPruebasService.botDeNumero(id, activo, token),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-numeros"] });
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-estado"] });
+    },
+  });
+  const numeros = data?.numeros ?? [];
+  return (
+    <section className="rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-5">
+      <h2 className="text-[16px] font-bold text-[var(--pa-ink)]">Números conectados</h2>
+      <p className="mt-1 text-[12px] text-[var(--pa-muted)]">
+        El de prueba y los que cada asesor conecta con &quot;Conectar mi WhatsApp&quot;. Aquí se enciende el bot de cada
+        número (además del interruptor del servidor).
+      </p>
+      {isLoading ? (
+        <p className="mt-3 text-[12px] text-[var(--pa-muted)]">Cargando…</p>
+      ) : numeros.length === 0 ? (
+        <p className="mt-3 text-[12px] text-[var(--pa-muted)]">Todavía no hay números con asesor dueño.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-[var(--pa-border)]">
+          {numeros.map((n) => (
+            <li key={n.phone_number_id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="min-w-0 text-[12px] text-[var(--pa-muted)]">
+                <p className="text-[13px] font-semibold text-[var(--pa-ink)]">
+                  {n.numero ?? n.phone_number_id} · {n.dueno ?? "—"}
+                  {n.prueba ? " · número de prueba" : ""}
+                </p>
+                {n.prueba ? null : (
+                  <p>
+                    {n.estado === "desconectado"
+                      ? `Desconectado${n.motivo_desconexion ? ` (${n.motivo_desconexion})` : ""}`
+                      : `Conectado el ${fechaLocal(n.conectado_at)}`}
+                    {" · "}contactos: {n.sync_contactos ? SYNC[n.sync_contactos] ?? n.sync_contactos : "sin pedir"} ({n.contactos})
+                    {" · "}historial: {n.sync_historial ? SYNC[n.sync_historial] ?? n.sync_historial : "sin pedir"}
+                    {n.sync_historial === "recibiendo" && n.historial_progreso != null ? ` ${n.historial_progreso}%` : ""}
+                    {" · "}
+                    {n.conversaciones_conocidas} chats conocidos
+                  </p>
+                )}
+              </div>
+              <label className="flex shrink-0 items-center gap-2 text-[12px] font-semibold text-[var(--pa-ink)]">
+                <input
+                  type="checkbox"
+                  checked={n.bot}
+                  disabled={cambiar.isPending}
+                  onChange={(e) => cambiar.mutate({ id: n.phone_number_id, activo: e.target.checked })}
+                />
+                Bot encendido
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Bot de 2 preguntas (épica 071, fase 3): interruptor para el número de prueba. */
 function BotWhatsApp({ token, bot }: { token?: string; bot: EstadoBot | undefined }) {
   const queryClient = useQueryClient();
   const cambiar = useMutation({
     mutationFn: (activo: boolean) => whatsappPruebasService.botNumero(activo, token),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-estado"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-estado"] });
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-pruebas-numeros"] });
+    },
   });
   if (!bot) return null;
   const linea = (ok: boolean, si: string, no: string) => (
@@ -803,6 +883,7 @@ export default function WhatsAppPruebasPage() {
             </p>
           ) : null}
           <BotWhatsApp token={tk} bot={estado.data?.bot} />
+          <NumerosConectados token={tk} />
           <MensajesRecibidos token={tk} />
           <DuenoYExclusiones key={estado.data?.dueno?.username ?? "sin-dueno"} token={tk} dueno={estado.data?.dueno ?? null} />
           <EnviarMensaje token={tk} plantillas={plantillas.data?.plantillas ?? []} />
