@@ -518,6 +518,7 @@ function MensajesConversacion({ conversacionId, token }: { conversacionId: numbe
           <li key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 ${d.className}`}>
             <p className="text-[10px] font-semibold text-[var(--pa-muted)]">
               {d.etiqueta} · {fechaLocal(m.fecha)}
+              {m.transcripcion ? " · nota de voz transcrita" : ""}
               {m.estado_entrega ? ` · ${ESTADOS_ENTREGA[m.estado_entrega] ?? m.estado_entrega}` : ""}
             </p>
             <p className="whitespace-pre-wrap break-words text-[13px] text-[var(--pa-ink)]">{m.texto ?? `[${m.tipo}]`}</p>
