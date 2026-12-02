@@ -53,27 +53,32 @@ function Conversacion({ c, token, onBorrada }: { c: ConversacionFicha; token?: s
   });
   const bot = estadoBot(c);
   return (
-    <div className="rounded-lg border border-[var(--pa-border)] p-3">
-      <p className="text-[12px] font-semibold text-[var(--pa-ink)]">
-        {c.nombre_perfil ? `${c.nombre_perfil} · ` : ""}
-        {c.telefono ?? "Sin número"}
-      </p>
-      {bot ? <p className="mt-1 text-[11.5px] text-[var(--pa-muted)]">{bot}</p> : null}
-      <ol className="mt-2 flex max-h-72 flex-col gap-1.5 overflow-y-auto">
-        {c.mensajes.map((m) => {
-          const q = QUIEN[m.direccion] ?? QUIEN.entrante;
-          return (
-            <li key={m.id} className={`max-w-[85%] rounded-lg px-2.5 py-1.5 ${q.className}`}>
-              <p className="text-[10px] font-semibold text-[var(--pa-muted)]">
-                {q.etiqueta} · {fechaLocal(m.fecha)}
-                {m.transcripcion ? " · nota de voz transcrita" : ""}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-[12px] text-[var(--pa-ink)]">{m.texto ?? `[${m.tipo}]`}</p>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="mt-3">
+    <div>
+      <div className="rounded-lg border border-[var(--pa-border)] p-3">
+        <p className="text-[12px] font-semibold text-[var(--pa-ink)]">
+          {c.nombre_perfil ? `${c.nombre_perfil} · ` : ""}
+          {c.telefono ?? "Sin número"}
+        </p>
+        {bot ? <p className="mt-1 text-[11.5px] text-[var(--pa-muted)]">{bot}</p> : null}
+        <ol className="mt-2 flex max-h-72 flex-col gap-1.5 overflow-y-auto">
+          {c.mensajes.map((m) => {
+            const q = QUIEN[m.direccion] ?? QUIEN.entrante;
+            return (
+              <li key={m.id} className={`max-w-[85%] rounded-lg px-2.5 py-1.5 ${q.className}`}>
+                <p className="text-[10px] font-semibold text-[var(--pa-muted)]">
+                  {q.etiqueta} · {fechaLocal(m.fecha)}
+                  {m.transcripcion ? " · nota de voz transcrita" : ""}
+                </p>
+                <p className="whitespace-pre-wrap break-words text-[12px] text-[var(--pa-ink)]">
+                  {m.texto ?? `[${m.tipo}]`}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {/* Fuera de la caja, alineado a la izquierda. */}
+      <div className="mt-2 text-left">
         {confirmar ? (
           <div className="rounded-lg bg-[var(--pa-danger-bg)] p-2.5 text-[12px] text-[var(--pa-ink)]">
             <p>

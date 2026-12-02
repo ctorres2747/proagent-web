@@ -122,6 +122,12 @@ function actividadText(a: ClientActividadItem): string {
     if (ref) return `Prospecto unificado · ${ref}`;
     return nombre ? `Prospecto unificado · ${nombre}` : "Prospecto unificado";
   }
+  if (a.tipo === "whatsapp") {
+    // backend/whatsapp_crm.py: una entrada al día por conversación.
+    return a.payload.evento === "asesor_escribio_por_whatsapp"
+      ? "Le escribiste por WhatsApp"
+      : "Escribió por WhatsApp";
+  }
   return a.tipo;
 }
 
