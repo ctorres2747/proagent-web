@@ -7,6 +7,26 @@ export const BOGOTA_TZ = "America/Bogota";
 
 export type FollowUpTone = "empty" | "ok" | "soon" | "overdue";
 
+export const TIPO_ACTIVIDAD_LABEL: Record<LeadActivityType, string> = {
+  recontactar: "Recontactar",
+  falta_direccion: "Falta dirección",
+  no_responde: "No responde",
+  pendiente_aprobacion: "Pendiente aprobación",
+  whatsapp: "WhatsApp",
+  visita: "Visita",
+  otro: "Otro",
+};
+
+export const TIPOS_ACTIVIDAD: LeadActivityType[] = [
+  "recontactar",
+  "falta_direccion",
+  "no_responde",
+  "pendiente_aprobacion",
+  "whatsapp",
+  "visita",
+  "otro",
+];
+
 export function bogotaYmd(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: BOGOTA_TZ,
@@ -129,12 +149,22 @@ export function followUpRelativeLabel(
   return "Programada";
 }
 
+export function followUpTipoLabel(
+  proxima: Pick<ProximaActividad, "tipo" | "titulo">,
+): string {
+  const fromTipo = TIPO_ACTIVIDAD_LABEL[proxima.tipo];
+  if (fromTipo) return fromTipo;
+  const titulo = (proxima.titulo ?? "").trim();
+  if (titulo) return titulo;
+  return proxima.tipo;
+}
+
 export function followUpAriaLabel(
   proxima: ProximaActividad | null | undefined,
   now: Date,
 ): string {
   if (!proxima) return "Agendar seguimiento";
-  return `Seguimiento: ${followUpRelativeLabel(proxima, now)}`;
+  return `Seguimiento ${followUpTipoLabel(proxima)}: ${followUpRelativeLabel(proxima, now)}`;
 }
 
 /** Mañana 09:00 America/Bogota, en partes para inputs date/time. */
@@ -152,23 +182,3 @@ export function defaultAgendarParts(now = new Date()): {
 export function composeFechaHoraIso(fecha: string, hora: string): string {
   return `${fecha}T${hora}:00-05:00`;
 }
-
-export const TIPO_ACTIVIDAD_LABEL: Record<LeadActivityType, string> = {
-  recontactar: "Recontactar",
-  falta_direccion: "Falta dirección",
-  no_responde: "No responde",
-  pendiente_aprobacion: "Pendiente aprobación",
-  whatsapp: "WhatsApp",
-  visita: "Visita",
-  otro: "Otro",
-};
-
-export const TIPOS_ACTIVIDAD: LeadActivityType[] = [
-  "recontactar",
-  "falta_direccion",
-  "no_responde",
-  "pendiente_aprobacion",
-  "whatsapp",
-  "visita",
-  "otro",
-];
