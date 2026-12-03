@@ -207,7 +207,8 @@ export function CaptacionDetailDrawer({
               </select>
               {draft.estado === "Vendida" ? (
                 <p className="mt-1.5 text-[12px] text-[var(--pa-muted)]">
-                  Ya no está disponible: la vendieron por otro lado.
+                  Tipo de descarte: la vendieron por otro lado. Queda en
+                  Descartado y se archiva a los 7 días.
                 </p>
               ) : null}
               {estadoBlockedMessage ? (

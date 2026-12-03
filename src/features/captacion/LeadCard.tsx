@@ -12,7 +12,7 @@ import { formatLeadPrice } from "@/lib/format";
 import { capturedAtLabel } from "@/lib/formatCapturedAt";
 import type { Lead, LeadActivityCreate } from "@/services/interfaces/leads";
 
-/** Lead card compacta — cabe en 5 columnas dentro del max-w compartido del shell. */
+/** Lead card compacta — cabe en 4 columnas dentro del max-w compartido del shell. */
 export function LeadCard({
   lead,
   active,
@@ -77,6 +77,14 @@ export function LeadCard({
         <div className="mt-1 text-[10px] text-[var(--pa-muted)]">
           {capturedAtLabel(lead.fechaCaptura)}
         </div>
+      ) : null}
+      {lead.estado === "Vendida" ? (
+        <span
+          title="Ya no está disponible: la vendieron por otro lado."
+          className="mt-1 inline-flex w-fit rounded-md bg-[var(--pa-bg)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--pa-muted)]"
+        >
+          Vendida
+        </span>
       ) : null}
       {shouldShowFollowUp(lead.estado) ? (
         <LeadFollowUpIndicator
