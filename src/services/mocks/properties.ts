@@ -7,6 +7,7 @@ import type {
   ReelRoomLabelsResponse,
 } from "@/services/interfaces/properties";
 import { ApiError } from "@/services/http/client";
+import { etiquetaMotivoEliminacion } from "@/lib/motivoEliminacion";
 import { REEL_SLOT_COUNT } from "@/lib/reel";
 import type { ChannelId, ChannelStatus } from "@/design-system/channels";
 import { CHANNEL_ORDER } from "@/design-system/channels";
@@ -401,11 +402,25 @@ export const propertiesService: PropertiesService = {
     MOCK_PROPERTIES[idx] = merged;
     return merged;
   },
-  async delete(id: string): Promise<{ pendiente: boolean }> {
+  async delete(
+    id: string,
+    _token?: string,
+    opts?: { motivo: string; detalle?: string | null },
+  ): Promise<{ pendiente: boolean }> {
     await delay(200 + Math.random() * 200);
     const idx = MOCK_PROPERTIES.findIndex((p) => p.id === id);
     if (idx < 0) throw new Error(`Propiedad ${id} no encontrada`);
-    MOCK_PROPERTIES.splice(idx, 1);
+    if (!opts?.motivo) throw new Error("Elige un motivo de eliminación");
+    MOCK_PROPERTIES[idx] = {
+      ...MOCK_PROPERTIES[idx],
+      cicloVida: "eliminada",
+      motivoEliminacion: opts.motivo,
+      motivoEliminacionDetalle: opts.detalle ?? null,
+      motivoEliminacionEtiqueta: etiquetaMotivoEliminacion(
+        opts.motivo,
+        opts.detalle,
+      ),
+    };
     return { pendiente: false };
   },
   async setCicloVida(id, cicloVida): Promise<Property> {
@@ -419,7 +434,13 @@ export const propertiesService: PropertiesService = {
     await delay(150);
     const idx = MOCK_PROPERTIES.findIndex((p) => p.id === id);
     if (idx < 0) throw new Error(`Propiedad ${id} no encontrada`);
-    MOCK_PROPERTIES[idx] = { ...MOCK_PROPERTIES[idx], cicloVida: "activa" };
+    MOCK_PROPERTIES[idx] = {
+      ...MOCK_PROPERTIES[idx],
+      cicloVida: "activa",
+      motivoEliminacion: null,
+      motivoEliminacionDetalle: null,
+      motivoEliminacionEtiqueta: null,
+    };
     return MOCK_PROPERTIES[idx];
   },
   async uploadPhotos(id, files) {

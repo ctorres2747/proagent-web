@@ -190,7 +190,15 @@ export default function PropertiesPage() {
   };
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => propertiesService.delete(id, token ?? undefined),
+    mutationFn: (payload: {
+      id: string;
+      motivo: string;
+      detalle?: string;
+    }) =>
+      propertiesService.delete(payload.id, token ?? undefined, {
+        motivo: payload.motivo,
+        detalle: payload.detalle,
+      }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["properties"] });
       setDeletePendingNotice(result.pendiente);
@@ -496,10 +504,14 @@ export default function PropertiesPage() {
         titulo={deleteTarget?.titulo ?? ""}
         busy={deleteMutation.isPending}
         onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => {
+        onConfirm={(payload) => {
           if (!deleteTarget) return;
           setDeletingId(deleteTarget.id);
-          deleteMutation.mutate(deleteTarget.id);
+          deleteMutation.mutate({
+            id: deleteTarget.id,
+            motivo: payload.motivo,
+            detalle: payload.detalle,
+          });
         }}
       />
       {toast ? (
@@ -559,6 +571,11 @@ function PropertyCard({
         <div className="mb-3 text-[15px] font-extrabold text-[var(--pa-navy)]">
           {formatPrice(p.precio, p.esArriendo)}
         </div>
+        {p.cicloVida === "eliminada" && p.motivoEliminacionEtiqueta ? (
+          <p className="mb-2 text-[11px] font-semibold text-[var(--pa-muted)]">
+            Motivo: {p.motivoEliminacionEtiqueta}
+          </p>
+        ) : null}
         <div className="mb-3">
           <CompletenessBar value={p.completeness} />
           {p.missingFields.length > 0 ? (
@@ -654,6 +671,11 @@ function PropertyTable({
             {capturedAtLabel(p.capturedAt) ? (
               <div className="truncate text-[10px] text-[var(--pa-muted)]">
                 {capturedAtLabel(p.capturedAt)}
+              </div>
+            ) : null}
+            {p.cicloVida === "eliminada" && p.motivoEliminacionEtiqueta ? (
+              <div className="truncate text-[10px] font-semibold text-[var(--pa-muted)]">
+                Motivo: {p.motivoEliminacionEtiqueta}
               </div>
             ) : null}
           </button>
