@@ -163,6 +163,9 @@ export interface Property {
   /** Default activa. Ver docs/ciclo-vida-inventario.md en el API. */
   cicloVida?: CicloVida;
   eliminadaEn?: string | null;
+  motivoEliminacion?: string | null;
+  motivoEliminacionDetalle?: string | null;
+  motivoEliminacionEtiqueta?: string | null;
 }
 
 export interface PropertiesService {
@@ -260,7 +263,11 @@ export interface PropertiesService {
   /** `pendiente: true` = encolado (ej. cerrar un anuncio de Marketplace vía
    * el worker de la PC) — la propiedad sigue existiendo hasta que se
    * confirme; `false` = ya se borró del todo en este mismo request. */
-  delete(id: string, token?: string): Promise<{ pendiente: boolean }>;
+  delete(
+    id: string,
+    token?: string,
+    opts?: { motivo: string; detalle?: string | null },
+  ): Promise<{ pendiente: boolean }>;
   setCicloVida(
     id: string,
     cicloVida: "activa" | "inactiva",

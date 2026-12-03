@@ -1163,6 +1163,9 @@ export default function PublishWizardPage() {
       {(property.cicloVida ?? "activa") === "eliminada" ? (
         <p className="mb-4 rounded-lg bg-[var(--pa-bg-alt)] px-3 py-2 text-sm text-[var(--pa-ink)]">
           Está en la papelera (6 meses). Restaurarla no republica sola.
+          {property.motivoEliminacionEtiqueta
+            ? ` Motivo: ${property.motivoEliminacionEtiqueta}.`
+            : ""}
         </p>
       ) : null}
       {deletePending && deletePendingBannerVisible ? (
@@ -1177,11 +1180,15 @@ export default function PublishWizardPage() {
         titulo={property.titulo}
         busy={deletingProperty}
         onCancel={() => setDeleteDialogOpen(false)}
-        onConfirm={() => {
+        onConfirm={(payload) => {
           void (async () => {
             setDeletingProperty(true);
             try {
-              const result = await propertiesService.delete(property.id, token ?? undefined);
+              const result = await propertiesService.delete(
+                property.id,
+                token ?? undefined,
+                { motivo: payload.motivo, detalle: payload.detalle },
+              );
               setDeleteDialogOpen(false);
               queryClient.invalidateQueries({ queryKey: ["properties"] });
               if (result.pendiente) {

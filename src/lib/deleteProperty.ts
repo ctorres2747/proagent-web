@@ -3,7 +3,7 @@ export function deletePropertyConfirmMessage(titulo: string): string {
     `¿Mover «${titulo}» a la papelera?\n\n` +
     "Se quitará de los canales que tengas conectados (los inactivos no bloquean). " +
     "Queda 6 meses en papelera; después se borra del todo. Puedes restaurarla mientras tanto.\n\n" +
-    "Inactivar (sin despublicar) es otra acción: no uses Eliminar para pausar."
+    "Elige el motivo: nos sirve para el seguimiento. Inactivar (sin despublicar) es otra acción."
   );
 }
 

@@ -13,6 +13,7 @@ import type {
 } from "@/services/interfaces/properties";
 import type { ChannelStatus } from "@/design-system/channels";
 import { CHANNEL_ORDER } from "@/design-system/channels";
+import { etiquetaMotivoEliminacion } from "@/lib/motivoEliminacion";
 import { normalizeStalePhotoChannel, photoEditCopyFromErrorCode } from "@/lib/photoEdit";
 import { apiDownloadBlob, apiFetch, apiUploadForm } from "./client";
 
@@ -100,6 +101,9 @@ interface RawProperty {
   canalesConFotosDesactualizadas?: string[] | null;
   ciclo_vida?: string | null;
   eliminada_en?: string | null;
+  motivo_eliminacion?: string | null;
+  motivo_eliminacion_detalle?: string | null;
+  motivo_eliminacion_etiqueta?: string | null;
 }
 
 function num(v: number | string | null | undefined): number | null {
@@ -251,6 +255,14 @@ function mapProperty(raw: RawProperty): Property {
         ? raw.ciclo_vida
         : "activa",
     eliminadaEn: raw.eliminada_en ?? null,
+    motivoEliminacion: raw.motivo_eliminacion ?? null,
+    motivoEliminacionDetalle: raw.motivo_eliminacion_detalle ?? null,
+    motivoEliminacionEtiqueta:
+      raw.motivo_eliminacion_etiqueta ??
+      etiquetaMotivoEliminacion(
+        raw.motivo_eliminacion,
+        raw.motivo_eliminacion_detalle,
+      ),
   };
 }
 
@@ -345,10 +357,18 @@ export const propertiesService: PropertiesService = {
     });
     return mapProperty(raw);
   },
-  async delete(id: string, token?: string): Promise<{ pendiente: boolean }> {
+  async delete(
+    id: string,
+    token?: string,
+    opts?: { motivo: string; detalle?: string | null },
+  ): Promise<{ pendiente: boolean }> {
     const res = await apiFetch<{ ok: boolean; pendiente?: boolean }>(detailPath(id), {
       method: "DELETE",
       token,
+      query: {
+        motivo_eliminacion: opts?.motivo,
+        motivo_eliminacion_detalle: opts?.detalle || undefined,
+      },
     });
     return { pendiente: Boolean(res.pendiente) };
   },
