@@ -129,7 +129,7 @@ export interface Property {
   portadaUrl: string | null;
   fotos: PropertyPhoto[];
   /** Link de YouTube/Vimeo del recorrido del inmueble -- se envía a WASI
-   * (campo "video" de su API) y se sincroniza a los portales aliados. */
+   * (campo "video") y al catálogo de WhatsApp (url del producto). */
   videoUrl: string | null;
   /** Reel vertical (Remotion Opción B) generado en el servidor a partir de las
    * fotos — asset local, no es un canal. `null` = nunca se generó; mientras

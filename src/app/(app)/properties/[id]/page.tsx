@@ -2568,10 +2568,10 @@ function PhotosStep({
   );
   const canStartReel = reelBlockers.length === 0;
 
-  // Video del recorrido -- se envía a WASI (campo "video", URL de YouTube o
-  // Vimeo) y se sincroniza a los portales aliados. Estado local propio para
-  // no guardar en cada tecla; "Guardar" dispara el PATCH igual que las
-  // acciones de fotos de este mismo step.
+  // Video del recorrido -- se envía a WASI (campo "video") y al catálogo de
+  // WhatsApp (url del producto). Estado local propio para no guardar en cada
+  // tecla; "Guardar" dispara el PATCH igual que las acciones de fotos de
+  // este mismo step.
   const [videoUrl, setVideoUrl] = useState(property.videoUrl ?? "");
   const [videoSaved, setVideoSaved] = useState(false);
   useEffect(() => {
@@ -2990,7 +2990,8 @@ function PhotosStep({
         </div>
         <div className="mb-3 text-[12px] text-[var(--pa-muted)]">
           Link de YouTube o Vimeo con un recorrido del inmueble — se publica en
-          WASI y se sincroniza a los portales aliados (opcional).
+          WASI, en el catálogo de WhatsApp (enlace del producto) y se sincroniza
+          a los portales aliados. Si está vacío, WhatsApp no lleva ningún enlace.
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
