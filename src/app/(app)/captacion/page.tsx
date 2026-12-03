@@ -14,6 +14,12 @@ import { LeadCard } from "@/features/captacion/LeadCard";
 import { NewLeadModal } from "@/features/captacion/NewLeadModal";
 import { ScraperStatusBar } from "@/features/captacion/ScraperStatusBar";
 import { canAccessCaptacion } from "@/lib/agentDisplay";
+import {
+  COLUMNAS_CAPTACION,
+  ESTADO_FILTER_OPTIONS,
+  leadEnColumna,
+  matchesEstadoFilter,
+} from "@/lib/captacionColumn";
 import { muestraMarcaEnRevision } from "@/lib/enRevision";
 import {
   matchesAgendaFilter,
@@ -44,13 +50,7 @@ import type {
   ProximaActividad,
 } from "@/services/interfaces/leads";
 
-const COLUMNS: LeadEstado[] = [
-  "Pendiente",
-  "En contacto",
-  "Captado",
-  "Descartado",
-  "Vendida",
-];
+const COLUMNS = COLUMNAS_CAPTACION;
 
 type FilterKey =
   | "municipio"
@@ -62,7 +62,7 @@ type FilterKey =
   | "fecha";
 
 function columnCount(leads: Lead[], estado: LeadEstado): number {
-  return leads.filter((l) => l.estado === estado).length;
+  return leads.filter((l) => leadEnColumna(l.estado, estado)).length;
 }
 
 function matchesOwnerSearch(lead: Lead, query: string): boolean {
@@ -123,7 +123,9 @@ export default function CaptacionPage() {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get("estado");
     if (!raw) return;
-    const match = COLUMNS.find((e) => e.toLowerCase() === raw.toLowerCase());
+    const match = ESTADO_FILTER_OPTIONS.find(
+      (e) => e.toLowerCase() === raw.toLowerCase(),
+    );
     if (match) setEstadoFilter(match);
   }, []);
 
@@ -227,7 +229,7 @@ export default function CaptacionPage() {
       if (portalFilter !== "Todos" && lead.portal !== portalFilter) {
         return false;
       }
-      if (estadoFilter !== "Todos" && lead.estado !== estadoFilter) {
+      if (!matchesEstadoFilter(lead.estado, estadoFilter)) {
         return false;
       }
       if (viewAgenteId && lead.ownerAgenteId !== Number(viewAgenteId)) {
@@ -284,7 +286,7 @@ export default function CaptacionPage() {
       if (portalFilter !== "Todos" && lead.portal !== portalFilter) {
         return false;
       }
-      if (estadoFilter !== "Todos" && lead.estado !== estadoFilter) {
+      if (!matchesEstadoFilter(lead.estado, estadoFilter)) {
         return false;
       }
       if (viewAgenteId && lead.ownerAgenteId !== Number(viewAgenteId)) {
@@ -335,7 +337,7 @@ export default function CaptacionPage() {
         continue;
       }
       if (portalFilter !== "Todos" && lead.portal !== portalFilter) continue;
-      if (estadoFilter !== "Todos" && lead.estado !== estadoFilter) continue;
+      if (!matchesEstadoFilter(lead.estado, estadoFilter)) continue;
       if (viewAgenteId && lead.ownerAgenteId !== Number(viewAgenteId)) continue;
       if (!matchesPriceRange(lead.precioNum, priceRange)) continue;
       if (!matchesDateRange(lead.fechaCaptura, dateRange)) continue;
@@ -652,7 +654,7 @@ export default function CaptacionPage() {
           onClose={() => setOpenFilter(null)}
           options={[
             { value: "Todos", label: "Todos" },
-            ...COLUMNS.map((e) => ({ value: e, label: e })),
+            ...ESTADO_FILTER_OPTIONS.map((e) => ({ value: e, label: e })),
           ]}
           selected={estadoFilter}
           onSelect={setEstadoFilter}
@@ -788,7 +790,7 @@ export default function CaptacionPage() {
 
       {!isLoading && !isError && (
         <div className="min-h-0 flex-1">
-          <div className="grid min-h-[420px] min-w-0 grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid min-h-[420px] min-w-0 grid-cols-2 gap-3 md:grid-cols-4">
             {COLUMNS.map((estado) => (
               <section
                 key={estado}
@@ -804,7 +806,7 @@ export default function CaptacionPage() {
                 </header>
                 <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2">
                   {filteredLeads
-                    .filter((l) => l.estado === estado)
+                    .filter((l) => leadEnColumna(l.estado, estado))
                     .map((lead) => (
                       <LeadCard
                         key={lead.id}
