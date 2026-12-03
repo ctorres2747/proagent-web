@@ -15,6 +15,7 @@ import {
   calendarDayParts,
   followUpAriaLabel,
   followUpRelativeLabel,
+  followUpTipoLabel,
   followUpTone,
 } from "@/lib/leadFollowUp";
 import type {
@@ -82,8 +83,13 @@ export function LeadFollowUpIndicator({
             day={calendarDayParts(proxima).day}
             headClass={TILE_HEAD[tone]}
           />
-          <span className="min-w-0 flex-1 truncate text-[10px] font-semibold leading-tight">
-            {followUpRelativeLabel(proxima, now)}
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[10px] font-semibold">
+              {followUpRelativeLabel(proxima, now)}
+            </span>
+            <span className="block truncate text-[10px] font-medium opacity-85">
+              {followUpTipoLabel(proxima)}
+            </span>
           </span>
         </button>
       ) : (
