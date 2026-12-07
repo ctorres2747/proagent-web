@@ -10,6 +10,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { ProfilePhotoCropModal } from "@/components/ProfilePhotoCropModal";
 import { Toast } from "@/components/Toast";
 import { MetasDesempenoSection } from "@/features/inicio/MetasDesempenoSection";
+import { NumerosExcluidos } from "@/features/whatsapp/NumerosExcluidos";
 import {
   channelsService,
   facebookConnectService,
@@ -1124,6 +1125,7 @@ function ChannelsTab({
           />
         );
       })}
+      <NumerosExcluidos token={token} />
     </div>
   );
 }

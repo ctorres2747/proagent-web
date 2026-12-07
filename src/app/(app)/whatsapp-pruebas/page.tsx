@@ -350,6 +350,7 @@ const MOTIVOS_PAUSA: Record<string, string> = {
   tema_complejo: "tema para el asesor",
   no_entiende: "no entendió el nombre",
   adjunto: "mandó un adjunto",
+  excluido: "el número quedó excluido",
 };
 
 function EtiquetaBot({ c }: { c: ConversacionWhatsApp }) {
