@@ -22,6 +22,7 @@ const MOTIVOS: Record<string, string> = {
   tema_complejo: "Tema para el asesor",
   no_entiende: "No entendió el nombre",
   adjunto: "Mandó foto o documento",
+  excluido: "Número excluido",
 };
 
 const CANALES: Record<string, string> = {

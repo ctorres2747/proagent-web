@@ -28,6 +28,7 @@ const MOTIVOS_PAUSA: Record<string, string> = {
   tema_complejo: "tema para el asesor",
   no_entiende: "no entendió el nombre",
   adjunto: "el comprador mandó un adjunto",
+  excluido: "el número quedó excluido",
 };
 
 function fechaLocal(utc: string | null): string {
