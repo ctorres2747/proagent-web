@@ -277,6 +277,9 @@ function toWriteBody(
   if (data.barrio !== undefined) body.barrio = data.barrio;
   if (data.localidad !== undefined) body.localidad = data.localidad;
   if (data.wasiIdZone !== undefined) body.wasi_id_zone = data.wasiIdZone;
+  // La operación se guarda en la ficha: antes el servidor la deducía del
+  // título y el precio, y con precio < 20M "Venta" volvía a salir "Arriendo".
+  if (data.intent !== undefined) body.intent = data.intent;
   if (data.direccion !== undefined) body.direccion = data.direccion;
   if (data.codigoPostal !== undefined) body.codigo_postal = data.codigoPostal;
   if (data.precio !== undefined) body.precio = data.precio;

@@ -777,6 +777,7 @@ export default function PublishWizardPage() {
           barrio: contentForm.barrio || null,
           localidad: contentForm.localidad || null,
           wasiIdZone: contentForm.wasiIdZone,
+          intent: contentForm.intent,
           tipo: contentForm.tipo || undefined,
           condicion: contentForm.condicion ?? undefined,
           precio: parsePrecioInput(contentForm.precio),
