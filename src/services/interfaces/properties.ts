@@ -128,9 +128,14 @@ export interface Property {
   frenteFondoM: string | null;
   portadaUrl: string | null;
   fotos: PropertyPhoto[];
-  /** Link de YouTube/Vimeo del recorrido del inmueble -- se envía a WASI
-   * (campo "video") y al catálogo de WhatsApp (url del producto). */
+  /** Link de YouTube/Vimeo del recorrido del inmueble, horizontal -- se
+   * envía a WASI (campo "video" de su API) y se sincroniza a los portales
+   * aliados. Campo aparte de videoUrlRedes (2026-12-08): antes compartían
+   * el mismo link, forzando la misma orientación en WASI y en redes. */
   videoUrl: string | null;
+  /** Link de YouTube/Vimeo del recorrido, vertical -- se usa como enlace del
+   * producto en el catálogo de WhatsApp. No se envía a WASI. */
+  videoUrlRedes: string | null;
   /** Reel vertical (Remotion Opción B) generado en el servidor a partir de las
    * fotos — asset local, no es un canal. `null` = nunca se generó; mientras
    * `"generando"` el cliente re-pide la propiedad cada pocos segundos. */
@@ -212,6 +217,7 @@ export interface PropertiesService {
         | "detalleParqueadero"
         | "frenteFondoM"
         | "videoUrl"
+        | "videoUrlRedes"
       >
     >,
     token?: string,
@@ -258,6 +264,7 @@ export interface PropertiesService {
         | "detalleParqueadero"
         | "frenteFondoM"
         | "videoUrl"
+        | "videoUrlRedes"
       >
     >,
     token?: string,

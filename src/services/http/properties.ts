@@ -84,6 +84,7 @@ interface RawProperty {
   detalle_parqueadero?: string | null;
   frente_fondo_m?: string | null;
   video_url?: string | null;
+  video_url_redes?: string | null;
   reel_estado?: string | null;
   reel_url?: string | null;
   reel_cover_url?: string | null;
@@ -221,6 +222,7 @@ function mapProperty(raw: RawProperty): Property {
     detalleParqueadero: raw.detalle_parqueadero ?? null,
     frenteFondoM: raw.frente_fondo_m ?? null,
     videoUrl: raw.video_url ?? null,
+    videoUrlRedes: raw.video_url_redes ?? null,
     reelEstado:
       raw.reel_estado === "generando" ||
       raw.reel_estado === "listo" ||
@@ -329,6 +331,7 @@ function toWriteBody(
   }
   if (data.frenteFondoM !== undefined) body.frente_fondo_m = data.frenteFondoM;
   if (data.videoUrl !== undefined) body.video_url = data.videoUrl;
+  if (data.videoUrlRedes !== undefined) body.video_url_redes = data.videoUrlRedes;
   return body;
 }
 

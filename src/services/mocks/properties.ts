@@ -62,6 +62,7 @@ const DRIVE_FIELDS_DEFAULT = {
   frenteFondoM: null,
   nombreConjunto: null,
   videoUrl: null,
+  videoUrlRedes: null,
   reelEstado: null,
   reelUrl: null,
   reelCoverUrl: null,
@@ -86,6 +87,7 @@ const DRIVE_FIELDS_DEFAULT = {
   | "frenteFondoM"
   | "nombreConjunto"
   | "videoUrl"
+  | "videoUrlRedes"
   | "reelEstado"
   | "reelUrl"
   | "reelCoverUrl"
