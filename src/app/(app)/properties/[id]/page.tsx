@@ -2569,16 +2569,26 @@ function PhotosStep({
   );
   const canStartReel = reelBlockers.length === 0;
 
-  // Video del recorrido -- se envía a WASI (campo "video") y al catálogo de
-  // WhatsApp (url del producto). Estado local propio para no guardar en cada
-  // tecla; "Guardar" dispara el PATCH igual que las acciones de fotos de
-  // este mismo step.
+  // Video del recorrido, horizontal -- se envía a WASI (campo "video", URL
+  // de YouTube o Vimeo) y se sincroniza a los portales aliados. Estado local
+  // propio para no guardar en cada tecla; "Guardar" dispara el PATCH igual
+  // que las acciones de fotos de este mismo step.
   const [videoUrl, setVideoUrl] = useState(property.videoUrl ?? "");
   const [videoSaved, setVideoSaved] = useState(false);
   useEffect(() => {
     setVideoUrl(property.videoUrl ?? "");
   }, [property.id, property.videoUrl]);
   const videoDirty = videoUrl.trim() !== (property.videoUrl ?? "");
+
+  // Video para redes, vertical -- enlace del producto en el catálogo de
+  // WhatsApp. Campo aparte del de WASI (2026-12-08): antes compartían el
+  // mismo link, forzando la misma orientación en los dos usos.
+  const [videoUrlRedes, setVideoUrlRedes] = useState(property.videoUrlRedes ?? "");
+  const [videoRedesSaved, setVideoRedesSaved] = useState(false);
+  useEffect(() => {
+    setVideoUrlRedes(property.videoUrlRedes ?? "");
+  }, [property.id, property.videoUrlRedes]);
+  const videoRedesDirty = videoUrlRedes.trim() !== (property.videoUrlRedes ?? "");
 
   // Descargar todas las fotos en un solo .zip (pedido real: se necesitan
   // las fotos fuera del dashboard, ej. para subirlas a una herramienta de
@@ -2676,6 +2686,15 @@ function PhotosStep({
       await propertiesService.update(property.id, { videoUrl: trimmed || null }, token);
       setVideoSaved(true);
       setTimeout(() => setVideoSaved(false), 2000);
+    });
+  };
+
+  const onSaveVideoRedes = () => {
+    const trimmed = videoUrlRedes.trim();
+    void run(async () => {
+      await propertiesService.update(property.id, { videoUrlRedes: trimmed || null }, token);
+      setVideoRedesSaved(true);
+      setTimeout(() => setVideoRedesSaved(false), 2000);
     });
   };
 
@@ -2987,12 +3006,11 @@ function PhotosStep({
 
       <div className="mb-5 rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-4">
         <div className="mb-2 text-[13px] font-bold text-[var(--pa-ink)]">
-          Video del recorrido
+          Video para WASI (horizontal)
         </div>
         <div className="mb-3 text-[12px] text-[var(--pa-muted)]">
-          Link de YouTube o Vimeo con un recorrido del inmueble — se publica en
-          WASI, en el catálogo de WhatsApp (enlace del producto) y se sincroniza
-          a los portales aliados. Si está vacío, WhatsApp no lleva ningún enlace.
+          Link de YouTube o Vimeo en formato horizontal — se publica en WASI y
+          se sincroniza a los portales aliados (opcional).
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -3012,6 +3030,39 @@ function PhotosStep({
             Guardar
           </button>
           {videoSaved && !videoDirty && (
+            <span className="text-[12px] font-semibold text-[var(--pa-accent)]">
+              ✓ Guardado
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-[var(--pa-border)] bg-[var(--pa-surface)] p-4">
+        <div className="mb-2 text-[13px] font-bold text-[var(--pa-ink)]">
+          Video para redes (vertical)
+        </div>
+        <div className="mb-3 text-[12px] text-[var(--pa-muted)]">
+          Link de YouTube o Vimeo en formato vertical — se usa como enlace en
+          el catálogo de WhatsApp (opcional, distinto del de WASI).
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="url"
+            value={videoUrlRedes}
+            onChange={(e) => setVideoUrlRedes(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=..."
+            disabled={busy}
+            className="min-w-[280px] flex-1 rounded-lg border border-[var(--pa-border)] px-3 py-2 text-[13px]"
+          />
+          <button
+            type="button"
+            disabled={busy || !videoRedesDirty}
+            onClick={onSaveVideoRedes}
+            className="rounded-lg bg-[var(--pa-navy)] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-40"
+          >
+            Guardar
+          </button>
+          {videoRedesSaved && !videoRedesDirty && (
             <span className="text-[12px] font-semibold text-[var(--pa-accent)]">
               ✓ Guardado
             </span>
