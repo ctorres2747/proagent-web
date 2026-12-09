@@ -13,11 +13,15 @@ verse como el mismo producto en distintas superficies.
 
 ## 01 · Logo
 
-**Pendiente de definir.** El símbolo/logo de Proinversores está en revisión y
-no forma parte de esta guía todavía. Mientras tanto, usar únicamente la
-**wordmark en texto**: **Pro**inversores — `Pro` en navy `#0A3D62` peso 800,
-`inversores` en ink `#16212B` peso 500. Esta sección se actualizará cuando se
-apruebe una dirección final.
+**Símbolo (aprobado 2026-12-08):** la **P + i** de la animación de arranque y del ícono de la app móvil: un bucle (la P), un asta con remate redondo y un punto (la i). Sin texto: el nombre va al lado, en texto.
+
+- Sobre fondo claro: bucle navy `#0A3D62`, asta y punto esmeralda `#1E8E5A`.
+- Sobre fondo navy: bucle blanco, asta y punto esmeralda brillante `#2FC98A`.
+- **Ícono de app / favicon:** el símbolo sobre navy con luz radial (`#1B5E8C` → `#0A3D62` → `#062A45`), esquinas redondeadas.
+- Trazo 9 sobre lienzo 100, extremos redondeados. Geometría: bucle `M50 62A22 22 0 1 0 28 40`, asta `M28 50V71a9 9 0 0 0 18 0`, punto en (50, 40) radio 7.5.
+- En código: `BrandMark` / `AppIcon` (web, `src/components/BrandMark.tsx`) y `BrandMark` (móvil, `src/design-system/components/Brand.tsx`).
+
+**Wordmark** (cuando se escribe el nombre de la empresa): **Pro**inversores — `Pro` en navy `#0A3D62` peso 800, `inversores` en ink `#16212B` peso 500.
 
 ---
 
@@ -145,7 +149,7 @@ Solo afecta al fondo del canvas: tarjetas, inputs y chips siguen en blanco /
 | Caption | 12 · 600 | Etiquetas y metadatos (color muted) |
 | Micro / overline | 11 · 700 | Overlines y badges (uppercase, `letter-spacing: 0.04em`, color faint) |
 
-**Wordmark provisional** (mientras se define el logo): **Pro**inversores —
+**Wordmark:** **Pro**inversores —
 `Pro` navy 800, `inversores` ink 500, `letter-spacing: -0.01em`.
 
 ---

@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/BrandMark";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 
@@ -47,9 +48,9 @@ export function Sidebar({
         <Link
           href="/"
           aria-label="ProAgent — ir a Inicio"
-          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-white text-sm font-extrabold text-[var(--pa-navy)]"
+          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-white"
         >
-          P
+          <BrandMark size={24} />
         </Link>
         {!collapsed ? (
           <div className="min-w-0">
