@@ -1,5 +1,6 @@
 "use client";
 
+import { AsistenteNavLink } from "./AsistenteNavLink";
 import { BrandMark } from "@/components/BrandMark";
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
@@ -123,6 +124,7 @@ export function MobileDrawer({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <AsistenteNavLink active={pathname.startsWith("/asistente")} onNavigate={onClose} />
           {NAV_GROUPS.map((group) => {
             const groupItems = items.filter((item) => item.group === group.id);
             if (groupItems.length === 0) return null;
