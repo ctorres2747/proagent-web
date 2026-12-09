@@ -143,6 +143,9 @@ export function breadcrumbForPath(pathname: string): BreadcrumbCrumb {
       page: item.label,
     };
   }
+  if (pathname.startsWith("/asistente")) {
+    return { group: "Operación", page: "Asistente" };
+  }
   if (pathname.startsWith("/settings")) {
     return { group: "Cuenta", page: "Ajustes" };
   }

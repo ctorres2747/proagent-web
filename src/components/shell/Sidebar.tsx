@@ -1,5 +1,6 @@
 "use client";
 
+import { AsistenteNavLink } from "./AsistenteNavLink";
 import { BrandMark } from "@/components/BrandMark";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
@@ -88,6 +89,12 @@ export function Sidebar({
                 ))}
               </div>
             ))
+          : null}
+        {sessionReady ? (
+          <AsistenteNavLink active={pathname.startsWith("/asistente")} collapsed={collapsed} />
+        ) : null}
+        {!sessionReady
+          ? null
           : NAV_GROUPS.map((group) => {
               const groupItems = items.filter((item) => item.group === group.id);
               if (groupItems.length === 0) return null;
