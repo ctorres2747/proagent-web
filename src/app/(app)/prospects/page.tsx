@@ -90,6 +90,16 @@ export default function ProspectsPage() {
   const [channel, setChannel] = useState("all");
   const [search, setSearch] = useState("");
   const [menuId, setMenuId] = useState<string | null>(null);
+
+  // Enlace desde el Asistente (`/prospects?q=Nombre`): busca a esa persona en
+  // todos los estados, porque el asistente no dice en qué pestaña está.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) {
+      setTab("all");
+      setSearch(q);
+    }
+  }, []);
   const [qualifyTarget, setQualifyTarget] = useState<Prospect | null>(null);
   const [discardTarget, setDiscardTarget] = useState<Prospect | null>(null);
   const [mergeTarget, setMergeTarget] = useState<Prospect | null>(null);
