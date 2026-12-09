@@ -7,10 +7,28 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { displayName } from "@/lib/agentDisplay";
 
 /**
- * Asistente en pantalla propia (revisión del shell 2026-12-09). Por ahora es
- * la maqueta del diseño: no está conectado al backend. El asistente real vive
- * en `/api/mobile/asistente` (app móvil); conectarlo a la web necesita su ruta
- * en `/api/web`.
+ * Asistente en pantalla propia (revisión del shell 2026-12-09).
+ *
+ * PENDIENTE (otro agente desarrollador): conectar esta pantalla al MISMO
+ * asistente que usa la app móvil. Hoy es la maqueta del diseño y responde un
+ * aviso fijo (`AVISO`). El asistente real está en agente-inmobiliario:
+ * `backend/asistente_asesor.py` (`estado`, `preguntar`, `transcribir_pregunta`),
+ * expuesto en `GET/POST /api/mobile/asistente` y `POST .../transcribir`.
+ *
+ * Pasos:
+ * 1. Backend (PR a `develop`): rutas `GET/POST /api/web/asistente` en
+ *    `backend/web/` que llamen a `asistente_asesor` (sin duplicar la lógica),
+ *    con los mismos esquemas: entrada `{ mensajes: [{ de: "asesor"|"asistente",
+ *    texto }] }` (máx. 20, el último del asesor), salida `{ texto,
+ *    referencias: [{ tipo: "prospecto"|"cliente", id, nombre }] }`; estado
+ *    `{ disponible, motivo, voz }`. Apagado sin `ASISTENTE_ASESOR_ENABLED`.
+ * 2. Web: `src/services/http/asistente.ts` (+ interfaz y mock) y aquí:
+ *    al abrir, `GET` del estado (si `disponible` es false, mostrar `motivo`);
+ *    al enviar, `POST` con el historial corto (el servidor no guarda el chat),
+ *    estado "Pensando…", errores con reintento, y las `referencias` como
+ *    enlaces a `/prospects` y `/clients`.
+ * 3. Paridad con la app: mismas sugerencias y mismo trato del historial
+ *    (proagent-mobile `src/features/asistente/AsistenteScreen.tsx`).
  */
 
 type Mensaje = { de: "asesor" | "asistente"; texto: string };
