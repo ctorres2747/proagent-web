@@ -117,7 +117,7 @@ export function SidebarNavItem({
                 {badgeCount > 99 ? "99+" : badgeCount}
               </span>
             ) : (
-              <span className="text-[11px] font-semibold text-[var(--pa-on-navy-muted)]">
+              <span className="rounded-full bg-[rgba(255,255,255,.16)] px-2 py-0.5 text-[10px] font-extrabold text-white">
                 {badgeCount > 999 ? "999+" : badgeCount}
               </span>
             )

@@ -101,10 +101,16 @@ export function MobileDrawer({
             className="flex items-center gap-2.5"
             aria-label="ProAgent — ir a Inicio"
           >
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-white">
-              <BrandMark size={24} />
+            <span className="flex h-[34px] w-[34px] items-center justify-center">
+              <BrandMark size={32} tone="onDark" />
             </span>
-            <span className="text-[14.5px] font-extrabold">ProAgent</span>
+            <span className="min-w-0">
+              <span className="block text-[15.5px] font-extrabold leading-tight">ProAgent</span>
+              <span className="mt-px block text-[11.5px] text-[rgba(255,255,255,.62)]">
+                by <span className="font-extrabold text-white">Pro</span>
+                <span className="font-medium text-[rgba(255,255,255,.85)]">inversores</span>
+              </span>
+            </span>
           </Link>
           <button
             type="button"
