@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/BrandMark";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -76,6 +77,7 @@ function HandoffContent() {
     return (
       <div className="w-full max-w-md rounded-2xl bg-[var(--pa-surface)] p-8 shadow-sm">
         <div className="mb-4 text-center">
+          <AppIcon size={56} className="mb-3" />
           <div className="text-2xl font-bold text-[var(--pa-navy)]">ProAgent</div>
           <div className="text-xs text-[var(--pa-muted)]">
             Created by Proinversores
@@ -99,6 +101,7 @@ function HandoffContent() {
 
   return (
     <div className="w-full max-w-md rounded-2xl bg-[var(--pa-surface)] p-8 text-center shadow-sm">
+      <AppIcon size={56} className="mb-3" />
       <div className="mb-2 text-2xl font-bold text-[var(--pa-navy)]">ProAgent</div>
       <p className="text-sm text-[var(--pa-muted)]">
         Conectando tu sesión desde el Kanban…
@@ -113,6 +116,7 @@ export default function HandoffPage() {
       <Suspense
         fallback={
           <div className="w-full max-w-md rounded-2xl bg-[var(--pa-surface)] p-8 text-center shadow-sm">
+            <AppIcon size={56} className="mb-3" />
             <div className="mb-2 text-2xl font-bold text-[var(--pa-navy)]">
               ProAgent
             </div>

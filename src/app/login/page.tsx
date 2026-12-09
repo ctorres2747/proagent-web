@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/BrandMark";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { USE_HTTP_API } from "@/config/env";
@@ -38,6 +39,7 @@ function LoginForm() {
   return (
     <div className="w-full max-w-sm rounded-2xl bg-[var(--pa-surface)] p-8 shadow-sm">
       <div className="mb-6 text-center">
+        <AppIcon size={56} className="mb-3" />
         <div className="text-2xl font-bold text-[var(--pa-navy)]">ProAgent</div>
         <div className="text-xs text-[var(--pa-muted)]">
           Created by Proinversores

@@ -11,6 +11,7 @@ import type { CicloVida, Property } from "@/services/interfaces/properties";
 import { CompletenessBar } from "@/components/CompletenessBar";
 import { CoverImage } from "@/components/CoverImage";
 import { FilterDropdown } from "@/components/FilterDropdown";
+import { MultiFilterDropdown } from "@/components/MultiFilterDropdown";
 import {
   isPriceRangeActive,
   matchesPriceRange,
@@ -22,7 +23,8 @@ import { capturedAtLabel } from "@/lib/formatCapturedAt";
 import { formatMissingFields, INICIO_PENDIENTES_COMPLETENESS_MAX } from "@/lib/completeness";
 import {
   buildMunicipioOptions,
-  propertyMatchesMunicipio,
+  municipiosLabel,
+  propertyMatchesMunicipios,
 } from "@/lib/municipio";
 import { matchesPropertySearch } from "@/lib/propertySearch";
 import {
@@ -59,7 +61,7 @@ export default function PropertiesPage() {
   const [deletePendingNotice, setDeletePendingNotice] = useState(false);
   const [search, setSearch] = useState("");
   const [tipoFilter, setTipoFilter] = useState("Todos");
-  const [municipioFilter, setMunicipioFilter] = useState("Todos");
+  const [municipioFilter, setMunicipioFilter] = useState<string[]>([]);
   const [estadoFilter, setEstadoFilter] = useState("Todos");
   const [priceRange, setPriceRange] = useState<PriceRange>({ min: "", max: "" });
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
@@ -128,11 +130,9 @@ export default function PropertiesPage() {
   );
 
   const filtered = useMemo(() => {
-    const municipioKey =
-      municipioFilter === "Todos" ? null : municipioFilter;
     return (data ?? []).filter((p) => {
       if (tipoFilter !== "Todos" && p.tipo !== tipoFilter) return false;
-      if (!propertyMatchesMunicipio(p.municipio, municipioKey)) return false;
+      if (!propertyMatchesMunicipios(p.municipio, municipioFilter)) return false;
       if (estadoFilter === "Incompleto" && p.completeness >= 70) return false;
       if (debajo50Inicio && p.completeness >= INICIO_PENDIENTES_COMPLETENESS_MAX)
         return false;
@@ -171,7 +171,7 @@ export default function PropertiesPage() {
 
   const hasActiveFilters =
     tipoFilter !== "Todos" ||
-    municipioFilter !== "Todos" ||
+    municipioFilter.length > 0 ||
     estadoFilter !== "Todos" ||
     isPriceRangeActive(priceRange) ||
     search.trim().length > 0 ||
@@ -180,7 +180,7 @@ export default function PropertiesPage() {
 
   const clearFilters = () => {
     setTipoFilter("Todos");
-    setMunicipioFilter("Todos");
+    setMunicipioFilter([]);
     setEstadoFilter("Todos");
     setPriceRange({ min: "", max: "" });
     setSearch("");
@@ -352,27 +352,21 @@ export default function PropertiesPage() {
           selected={tipoFilter}
           onSelect={setTipoFilter}
         />
-        <FilterDropdown
+        <MultiFilterDropdown
           label={`Municipio${
-            municipioFilter !== "Todos"
-              ? `: ${municipioOptions.find((m) => m.key === municipioFilter)?.label ?? municipioFilter}`
+            municipioFilter.length
+              ? `: ${municipiosLabel(municipioFilter, municipioOptions)}`
               : ""
           }`}
-          active={municipioFilter !== "Todos"}
+          active={municipioFilter.length > 0}
           open={openFilter === "municipio"}
           onToggle={() =>
             setOpenFilter((f) => (f === "municipio" ? null : "municipio"))
           }
           onClose={() => setOpenFilter(null)}
-          options={[
-            { value: "Todos", label: "Todos" },
-            ...municipioOptions.map((m) => ({
-              value: m.key,
-              label: m.label,
-            })),
-          ]}
+          options={municipioOptions.map((m) => ({ value: m.key, label: m.label, count: m.count }))}
           selected={municipioFilter}
-          onSelect={setMunicipioFilter}
+          onChange={setMunicipioFilter}
         />
         <FilterDropdown
           label={`Estado${estadoFilter !== "Todos" ? `: ${estadoFilter}` : ""}`}

@@ -13,6 +13,7 @@ import type { Publication } from "@/services/interfaces/publications";
 import { PublicationChannelIndicators } from "@/components/PublicationChannelIndicators";
 import { CoverImage } from "@/components/CoverImage";
 import { FilterDropdown } from "@/components/FilterDropdown";
+import { MultiFilterDropdown } from "@/components/MultiFilterDropdown";
 import {
   PaginationBar,
   PropertyListSkeleton,
@@ -29,7 +30,8 @@ import {
 import { formatPrice } from "@/lib/format";
 import {
   buildMunicipioOptions,
-  propertyMatchesMunicipio,
+  municipiosLabel,
+  propertyMatchesMunicipios,
 } from "@/lib/municipio";
 import { matchesPropertySearch } from "@/lib/propertySearch";
 import {
@@ -66,7 +68,7 @@ export default function PublicationsPage() {
   const [view, setView] = useState<"table" | "cards">("table");
   const [search, setSearch] = useState("");
   const [tipoFilter, setTipoFilter] = useState("Todos");
-  const [municipioFilter, setMunicipioFilter] = useState("Todos");
+  const [municipioFilter, setMunicipioFilter] = useState<string[]>([]);
   const [estadoFilter, setEstadoFilter] = useState<PublicationFilterLabel>(
     "Todos",
   );
@@ -129,14 +131,12 @@ export default function PublicationsPage() {
   );
 
   const filtered = useMemo(() => {
-    const municipioKey =
-      municipioFilter === "Todos" ? null : municipioFilter;
     return (properties ?? []).filter((p) => {
       const pub = pubByPropertyId.get(p.id);
       const stage = publicationStage(pub, connectedChannelIds);
 
       if (tipoFilter !== "Todos" && p.tipo !== tipoFilter) return false;
-      if (!propertyMatchesMunicipio(p.municipio, municipioKey)) return false;
+      if (!propertyMatchesMunicipios(p.municipio, municipioFilter)) return false;
       if (!matchesPublicationStageFilter(stage, estadoFilter)) return false;
       if (
         !matchesPublicationShortcuts(stage, {
@@ -196,7 +196,7 @@ export default function PublicationsPage() {
 
   const hasActiveFilters =
     tipoFilter !== "Todos" ||
-    municipioFilter !== "Todos" ||
+    municipioFilter.length > 0 ||
     estadoFilter !== "Todos" ||
     isPriceRangeActive(priceRange) ||
     search.trim().length > 0 ||
@@ -206,7 +206,7 @@ export default function PublicationsPage() {
 
   const clearFilters = () => {
     setTipoFilter("Todos");
-    setMunicipioFilter("Todos");
+    setMunicipioFilter([]);
     setEstadoFilter("Todos");
     setPriceRange({ min: "", max: "" });
     setSearch("");
@@ -307,27 +307,21 @@ export default function PublicationsPage() {
           selected={tipoFilter}
           onSelect={setTipoFilter}
         />
-        <FilterDropdown
+        <MultiFilterDropdown
           label={`Municipio${
-            municipioFilter !== "Todos"
-              ? `: ${municipioOptions.find((m) => m.key === municipioFilter)?.label ?? municipioFilter}`
+            municipioFilter.length
+              ? `: ${municipiosLabel(municipioFilter, municipioOptions)}`
               : ""
           }`}
-          active={municipioFilter !== "Todos"}
+          active={municipioFilter.length > 0}
           open={openFilter === "municipio"}
           onToggle={() =>
             setOpenFilter((f) => (f === "municipio" ? null : "municipio"))
           }
           onClose={() => setOpenFilter(null)}
-          options={[
-            { value: "Todos", label: "Todos" },
-            ...municipioOptions.map((m) => ({
-              value: m.key,
-              label: m.label,
-            })),
-          ]}
+          options={municipioOptions.map((m) => ({ value: m.key, label: m.label, count: m.count }))}
           selected={municipioFilter}
-          onSelect={setMunicipioFilter}
+          onChange={setMunicipioFilter}
         />
         <FilterDropdown
           label={`Estado${estadoFilter !== "Todos" ? `: ${estadoFilter}` : ""}`}

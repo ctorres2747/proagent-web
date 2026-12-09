@@ -24,7 +24,7 @@ export function municipioDisplayLabel(variants: string[]): string {
 
 export function buildMunicipioOptions(
   rawValues: string[],
-): { key: string; label: string }[] {
+): { key: string; label: string; count: number }[] {
   const groups = new Map<string, string[]>();
   for (const raw of rawValues) {
     const trimmed = raw.trim();
@@ -38,6 +38,7 @@ export function buildMunicipioOptions(
     .map(([key, variants]) => ({
       key,
       label: municipioDisplayLabel(variants),
+      count: variants.length,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "es"));
 }
@@ -52,3 +53,23 @@ export function propertyMatchesMunicipio(
 
 /** Alias para leads — misma normalización que inventario. */
 export const leadMatchesMunicipio = propertyMatchesMunicipio;
+
+/** Varios municipios a la vez (selección múltiple). Lista vacía = todos. */
+export function propertyMatchesMunicipios(
+  municipio: string,
+  selectedKeys: string[],
+): boolean {
+  if (!selectedKeys.length) return true;
+  return selectedKeys.includes(municipioKey(municipio));
+}
+
+/** Texto del chip: "Envigado", "Envigado +1". */
+export function municipiosLabel(
+  selectedKeys: string[],
+  options: { key: string; label: string }[],
+): string {
+  if (!selectedKeys.length) return "";
+  const first =
+    options.find((o) => o.key === selectedKeys[0])?.label ?? selectedKeys[0];
+  return selectedKeys.length > 1 ? `${first} +${selectedKeys.length - 1}` : first;
+}

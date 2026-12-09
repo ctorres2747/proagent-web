@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/BrandMark";
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -100,8 +101,8 @@ export function MobileDrawer({
             className="flex items-center gap-2.5"
             aria-label="ProAgent — ir a Inicio"
           >
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-white text-sm font-extrabold text-[var(--pa-navy)]">
-              P
+            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-white">
+              <BrandMark size={24} />
             </span>
             <span className="text-[14.5px] font-extrabold">ProAgent</span>
           </Link>
