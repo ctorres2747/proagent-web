@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { Bell, Menu } from "lucide-react";
+
+import { BrandMark } from "@/components/BrandMark";
 
 import { breadcrumbForPath } from "./nav-config";
 import { HeaderUserMenu } from "./HeaderUserMenu";
@@ -25,7 +28,11 @@ export function ShellHeader({
   adminChip?: boolean;
   hideSearch?: boolean;
 }) {
-  const { group, page } = breadcrumbForPath(pathname);
+  const { page } = breadcrumbForPath(pathname);
+  // La ruta solo aparece dentro de una ficha ("Inventario / Detalle"): en las
+  // listas repetía el título de la página (revisión del shell 2026-12-09).
+  const segmentos = pathname.split("/").filter(Boolean);
+  const enDetalle = segmentos.length > 1;
 
   return (
     <div className="sticky top-0 z-40">
@@ -57,15 +64,36 @@ export function ShellHeader({
           <Menu size={20} strokeWidth={1.9} className="text-[var(--pa-text-secondary)]" />
         </button>
 
+        {/* Celular: la marca en lugar de la ruta. */}
+        <Link
+          href="/"
+          aria-label="ProAgent — ir a Inicio"
+          className="flex min-w-0 items-center gap-2 md:hidden"
+        >
+          <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] bg-[var(--pa-navy)]">
+            <BrandMark size={20} tone="onDark" />
+          </span>
+          <span className="truncate text-[15px] font-extrabold text-[var(--pa-ink)]">ProAgent</span>
+        </Link>
+
         <nav
           aria-label="Breadcrumb"
-          className="flex min-w-0 shrink-0 items-center gap-1.5 text-[13px] md:max-w-[240px]"
+          className="hidden min-w-0 shrink-0 items-center gap-1.5 text-[13px] md:flex md:max-w-[280px]"
         >
-          <span className="truncate font-semibold text-[#9AA6B2]">{group}</span>
-          <span className="shrink-0 text-[#C9D0D7]" aria-hidden>
-            /
-          </span>
-          <span className="truncate font-bold text-[#16212B]">{page}</span>
+          {enDetalle ? (
+            <>
+              <Link
+                href={`/${segmentos[0]}`}
+                className="truncate font-semibold text-[#9AA6B2] hover:text-[var(--pa-navy)]"
+              >
+                {page}
+              </Link>
+              <span className="shrink-0 text-[#C9D0D7]" aria-hidden>
+                /
+              </span>
+              <span className="truncate font-bold text-[#16212B]">Detalle</span>
+            </>
+          ) : null}
           {adminChip ? (
             <span className="ml-2 rounded-full bg-[#E6EEF5] px-[9px] py-[3px] text-[11px] font-extrabold text-[#0A3D62]">
               Administrador

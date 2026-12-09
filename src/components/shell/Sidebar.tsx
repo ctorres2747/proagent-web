@@ -48,17 +48,18 @@ export function Sidebar({
         <Link
           href="/"
           aria-label="ProAgent — ir a Inicio"
-          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-white"
+          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center"
         >
-          <BrandMark size={24} />
+          <BrandMark size={32} tone="onDark" />
         </Link>
         {!collapsed ? (
           <div className="min-w-0">
-            <div className="truncate text-[14.5px] font-extrabold text-white">
+            <div className="truncate text-[15.5px] font-extrabold leading-tight text-white">
               ProAgent
             </div>
-            <div className="text-[9.5px] font-semibold uppercase tracking-[.06em] text-[rgba(255,255,255,.5)]">
-              by Proinversores
+            <div className="mt-px text-[11.5px] text-[rgba(255,255,255,.62)]">
+              by <span className="font-extrabold text-white">Pro</span>
+              <span className="font-medium text-[rgba(255,255,255,.85)]">inversores</span>
             </div>
           </div>
         ) : null}

@@ -19,6 +19,7 @@ verse como el mismo producto en distintas superficies.
 - Sobre fondo navy: bucle blanco, asta y punto esmeralda brillante `#2FC98A`.
 - **Ícono de app / favicon:** el símbolo sobre navy con luz radial (`#1B5E8C` → `#0A3D62` → `#062A45`), esquinas redondeadas.
 - Trazo 9 sobre lienzo 100, extremos redondeados. Geometría: bucle `M50 62A22 22 0 1 0 28 40`, asta `M28 50V71a9 9 0 0 0 18 0`, punto en (50, 40) radio 7.5.
+- **En la barra lateral de la web** (sobre navy, sin recuadro): el símbolo `onDark` de 32 px, "ProAgent" 15.5/800 en blanco y debajo "by **Pro**inversores" a 11.5 px ("by" al 62 % de blanco, "Pro" 800 en blanco, "inversores" 500 al 85 %). En el celular la barra superior muestra el símbolo sobre un cuadro navy y "ProAgent".
 - En código: `BrandMark` / `AppIcon` (web, `src/components/BrandMark.tsx`) y `BrandMark` (móvil, `src/design-system/components/Brand.tsx`).
 
 **Wordmark** (cuando se escribe el nombre de la empresa): **Pro**inversores — `Pro` en navy `#0A3D62` peso 800, `inversores` en ink `#16212B` peso 500.

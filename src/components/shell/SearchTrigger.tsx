@@ -38,7 +38,7 @@ export function SearchTrigger({ staff = false }: { staff?: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--pa-border)] bg-[var(--pa-bg-alt)] md:hidden"
+        className="flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-[var(--pa-bg)] md:hidden"
         aria-label="Buscar"
       >
         <Search size={18} strokeWidth={1.9} className="text-[var(--pa-text-secondary)]" />
