@@ -82,7 +82,14 @@ function resolveDisplayChannels(
 ): ChannelId[] {
   if (!publication) return [];
   const motorChannels = CHANNEL_ORDER.filter((id) => id !== "web");
-  if (connectedChannelIds === undefined) return motorChannels;
+  if (connectedChannelIds === undefined) {
+    // "wasi_secundario" (canal opcional, onboarding Alvaro) nunca debe
+    // aparecer en este fallback "sin dato todavía" — a diferencia de los
+    // demás motores, casi nadie lo tiene conectado, así que mostrarlo acá
+    // parpadearía para cualquier asesor mientras `connectedChannelIds`
+    // carga (bug real, review de backend#680).
+    return motorChannels.filter((id) => id !== "wasi_secundario");
+  }
   const connected = new Set(connectedChannelIds);
   return motorChannels.filter((id) => connected.has(id));
 }
