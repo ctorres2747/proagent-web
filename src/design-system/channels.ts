@@ -1,5 +1,19 @@
-/** Publishing channels shared across the ProAgent suite. */
-export type ChannelId = "wasi" | "facebook" | "instagram" | "whatsapp" | "web" | "entrega";
+/** Publishing channels shared across the ProAgent suite.
+ *
+ * "wasi_secundario" (onboarding Alvaro, sesión 2026-12-26): segunda cuenta
+ * WASI de un asesor — el backend solo la expone en la lista de canales de
+ * quien ya tenga la fila habilitada (ver `agent_channels.py`), así que para
+ * cualquier otro asesor esto nunca aparece en pantalla. El nombre de canal
+ * es genérico a propósito: la empresa que lo distingue en la UI ("WASI
+ * Comercial Inmobiliaria", etc.) sale de `accountName`, no de este id. */
+export type ChannelId =
+  | "wasi"
+  | "facebook"
+  | "instagram"
+  | "whatsapp"
+  | "web"
+  | "entrega"
+  | "wasi_secundario";
 
 /** Per-channel publication status. */
 export type ChannelStatus =
@@ -16,6 +30,7 @@ export const CHANNEL_ORDER: ChannelId[] = [
   "whatsapp",
   "entrega",
   "web",
+  "wasi_secundario",
 ];
 
 export const CHANNEL_META: Record<
@@ -63,6 +78,15 @@ export const CHANNEL_META: Record<
     subtitle: "",
     short: "Web",
     logo: "/channels/web.svg",
+  },
+  // Nombre estático de respaldo (antes de que el asesor ponga el nombre de
+  // la empresa) — en pantalla casi siempre se muestra "WASI {accountName}"
+  // en su lugar (ver settings/page.tsx y properties/[id]/page.tsx).
+  wasi_secundario: {
+    name: "WASI secundario",
+    subtitle: "",
+    short: "W2",
+    logo: "/channels/wasi.svg",
   },
 };
 

@@ -444,6 +444,7 @@ export default function PublishWizardPage() {
     whatsapp: false,
     entrega: false,
     web: false,
+    wasi_secundario: false,
   });
   const [savedSelectedChannels, setSavedSelectedChannels] = useState<
     Record<ChannelId, boolean> | null
@@ -573,6 +574,7 @@ export default function PublishWizardPage() {
               whatsapp: false,
               entrega: false,
               web: false,
+              wasi_secundario: false,
             },
             publishedOptInChannelsFromProperty(property),
           );
@@ -1377,6 +1379,7 @@ export default function PublishWizardPage() {
           publication={publication}
           publicationId={publication.id}
           channelResults={publication.channelResults}
+          connections={channelConnections ?? []}
           sharedTitle={publication.sharedTitle}
           sharedBody={publication.sharedBody}
           platformContent={publication.platformContent}
@@ -3352,9 +3355,16 @@ function ChannelsStep({
           const meta = CHANNEL_META[id];
           const on = toggles[id];
           const conn = connections.find((c) => c.channelId === id);
+          // "wasi_secundario" es opcional (onboarding Alvaro, 2026-12-26):
+          // sin fila conectada, ni siquiera existe la card para este asesor.
+          if (id === "wasi_secundario" && !conn) return null;
           const badge = connectionBadge(conn);
           const selectable = channelSelectable(id);
           const toggleHint = channelToggleHint(id);
+          const displayName =
+            id === "wasi_secundario" && conn?.accountName && conn.accountName !== id
+              ? `WASI ${conn.accountName}`
+              : meta.name;
           return (
             <div
               key={id}
@@ -3366,7 +3376,7 @@ function ChannelsStep({
                 <ChannelLogo channelId={id} size={40} />
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="text-sm font-bold leading-snug text-[var(--pa-ink)]">
-                    {meta.name}
+                    {displayName}
                   </div>
                   {meta.subtitle ? (
                     <div className="text-[11px] leading-snug text-[var(--pa-muted)]">
@@ -3376,7 +3386,7 @@ function ChannelsStep({
                 </div>
                 <button
                   type="button"
-                  aria-label={`Alternar ${meta.name}`}
+                  aria-label={`Alternar ${displayName}`}
                   disabled={!selectable}
                   onClick={() => onToggle(id)}
                   className={`relative mt-1 h-[22px] w-10 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -3696,9 +3706,18 @@ function PreviewStep({
             {CHANNEL_ORDER.map((id) => {
               const meta = CHANNEL_META[id];
               const conn = connections.find((c) => c.channelId === id);
+              // "wasi_secundario" es opcional (onboarding Alvaro, 2026-12-26):
+              // a diferencia de los demás canales, no existe fila por
+              // defecto para nadie — sin conexión, ni siquiera se muestra
+              // la card (los demás sí se muestran deshabilitados).
+              if (id === "wasi_secundario" && !conn) return null;
               const selectable = channelSelectable(id);
               const toggleHint = channelToggleHint(id);
               const on = selectedChannels[id];
+              const displayName =
+                id === "wasi_secundario" && conn?.accountName && conn.accountName !== id
+                  ? `WASI ${conn.accountName}`
+                  : meta.name;
               return (
                 <div
                   key={id}
@@ -3709,7 +3728,7 @@ function PreviewStep({
                   <ChannelLogo channelId={id} size={28} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-bold text-[var(--pa-ink)]">
-                      {meta.name}
+                      {displayName}
                     </div>
                     {!selectable && toggleHint ? (
                       <div className="text-[10px] text-[var(--pa-muted)]">
@@ -3725,7 +3744,7 @@ function PreviewStep({
                   </div>
                   <button
                     type="button"
-                    aria-label={`Alternar ${meta.name}`}
+                    aria-label={`Alternar ${displayName}`}
                     disabled={!selectable || busy}
                     onClick={() => onToggleChannel(id)}
                     className={`relative h-[22px] w-10 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -3859,6 +3878,7 @@ function ResultsStep({
   publication,
   publicationId,
   channelResults,
+  connections,
   sharedTitle,
   sharedBody,
   platformContent,
@@ -3876,6 +3896,7 @@ function ResultsStep({
   publication: Publication;
   publicationId: string;
   channelResults: ChannelResult[];
+  connections: ChannelConnection[];
   sharedTitle: string;
   sharedBody: string;
   platformContent: PlatformContent[];
@@ -3922,11 +3943,27 @@ function ResultsStep({
     token,
   );
 
+  const pendingWasiSecundarioConn =
+    pendingConfirm?.channelId === "wasi_secundario"
+      ? connections.find((c) => c.channelId === "wasi_secundario")
+      : undefined;
   const pendingChannelName = pendingConfirm
-    ? CHANNEL_META[pendingConfirm.channelId].name
+    ? pendingWasiSecundarioConn?.accountName &&
+      pendingWasiSecundarioConn.accountName !== pendingConfirm.channelId
+      ? `WASI ${pendingWasiSecundarioConn.accountName}`
+      : CHANNEL_META[pendingConfirm.channelId].name
     : "";
 
-  const results = CHANNEL_ORDER.map((id) => {
+  // "wasi_secundario" es opcional (onboarding Alvaro, 2026-12-26): sin
+  // conexión ni resultado real para este asesor, ni siquiera entra en el
+  // resumen de resultados — para cualquier otro agente, esto nunca aparece.
+  const resultChannelIds = CHANNEL_ORDER.filter(
+    (id) =>
+      id !== "wasi_secundario" ||
+      connections.some((c) => c.channelId === "wasi_secundario") ||
+      channelResults.some((r) => r.channelId === "wasi_secundario"),
+  );
+  const results = resultChannelIds.map((id) => {
     const found = channelResults.find((r) => r.channelId === id);
     if (!found) {
       return {
@@ -4170,7 +4207,16 @@ function ResultsStep({
           la página para ver el resultado.
         </p>
       )}
-      {results.map((r) => (
+      {results.map((r) => {
+        const wasiSecundarioConn =
+          r.id === "wasi_secundario"
+            ? connections.find((c) => c.channelId === "wasi_secundario")
+            : undefined;
+        const resultDisplayName =
+          wasiSecundarioConn?.accountName && wasiSecundarioConn.accountName !== r.id
+            ? `WASI ${wasiSecundarioConn.accountName}`
+            : CHANNEL_META[r.id].name;
+        return (
         <div
           key={r.id}
           className="mb-3 flex items-center gap-3.5 rounded-2xl border border-[var(--pa-border)] bg-[var(--pa-surface)] px-5 py-4"
@@ -4178,7 +4224,7 @@ function ResultsStep({
           <ChannelLogo channelId={r.id} size={36} />
           <div className="min-w-0 flex-1">
             <div className="text-[13px] font-bold text-[var(--pa-ink)]">
-              {CHANNEL_META[r.id].name}
+              {resultDisplayName}
             </div>
             <div className="text-[11px] text-[var(--pa-faint)]">{r.meta}</div>
             {r.durationLine ? (
@@ -4278,7 +4324,8 @@ function ResultsStep({
             </button>
           )}
         </div>
-      ))}
+        );
+      })}
 
       <ConfirmDialog
         open={pendingConfirm !== null}

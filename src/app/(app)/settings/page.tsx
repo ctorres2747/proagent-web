@@ -416,6 +416,20 @@ function ChannelRow({
   const queryClient = useQueryClient();
   const id = connection.channelId;
   const meta = CHANNEL_META[id];
+  const isWasiSecundario = id === "wasi_secundario";
+  const isWasiChannel = id === "wasi" || isWasiSecundario;
+  // "WASI secundario" (onboarding Alvaro, 2026-12-26): el id de canal es
+  // genérico a propósito — el nombre que lo distingue en pantalla ("WASI
+  // Comercial Inmobiliaria") es el `accountName` que el propio asesor pone
+  // al conectarlo. El backend hace fallback a `channel_id` cuando nunca se
+  // puso uno (ver mapConnection) — por eso se descarta ese valor acá.
+  const wasiSecundarioEmpresa =
+    connection.accountName && connection.accountName !== id ? connection.accountName : null;
+  const displayName = isWasiSecundario
+    ? wasiSecundarioEmpresa
+      ? `WASI ${wasiSecundarioEmpresa}`
+      : "WASI secundario"
+    : meta.name;
   const fbPerAgent = id === "facebook" && connection.marketplacePerAgentEnabled === true;
   // Facebook legacy (flag off): pool Andreina — "conectar" marca la fila lista.
   const [mode, setMode] = useState<"own" | "pool">(
@@ -424,6 +438,7 @@ function ChannelRow({
   const [wasiCompany, setWasiCompany] = useState("");
   const [wasiToken, setWasiToken] = useState("");
   const [wasiUser, setWasiUser] = useState("");
+  const [empresaLabel, setEmpresaLabel] = useState("");
   const [catalogId, setCatalogId] = useState("");
   const [catalogToken, setCatalogToken] = useState("");
   const [instagramBusinessId, setInstagramBusinessId] = useState("");
@@ -498,7 +513,7 @@ function ChannelRow({
       channelsService.patch(id, body, token),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["channel-connections"] });
-      onSaved(`${meta.name} actualizado`);
+      onSaved(`${displayName} actualizado`);
     },
     onError: (err) => {
       onError(err instanceof Error ? err.message : "No se pudo actualizar el canal");
@@ -536,6 +551,7 @@ function ChannelRow({
     setMode("own");
     setWasiCompany(connection.credentials?.wasiIdCompany ?? "");
     setWasiUser(connection.credentials?.wasiIdUser ?? "");
+    setEmpresaLabel(wasiSecundarioEmpresa ?? "");
     setCatalogId(connection.credentials?.catalogId ?? "");
     setInstagramBusinessId(connection.credentials?.instagramBusinessId ?? "");
     setDriveParentFolder(
@@ -566,9 +582,13 @@ function ChannelRow({
       onError("Indica el token de acceso de Meta para el catálogo");
       return;
     }
+    if (isWasiSecundario && !empresaLabel.trim()) {
+      onError("Indica el nombre de la empresa para diferenciar esta cuenta WASI");
+      return;
+    }
     const credentials: NonNullable<Parameters<typeof channelsService.patch>[1]["credentials"]> =
       {};
-    if (id === "wasi") {
+    if (isWasiChannel) {
       credentials.wasiIdCompany = wasiCompany || null;
       credentials.wasiToken = wasiToken || null;
       credentials.wasiIdUser = wasiUser || null;
@@ -580,7 +600,12 @@ function ChannelRow({
       credentials.catalogId = catalogId || null;
       credentials.catalogToken = catalogToken || null;
     }
-    patchMutation.mutate({ status: "connected", mode: "own", credentials });
+    patchMutation.mutate({
+      status: "connected",
+      mode: "own",
+      credentials,
+      ...(isWasiSecundario ? { accountName: empresaLabel.trim() } : null),
+    });
   };
 
   const connectEntrega = () => {
@@ -606,7 +631,7 @@ function ChannelRow({
   // Confirmación de que hay un token guardado, sin exponerlo (mismo patrón
   // que Stripe/GitHub: últimos 4 caracteres). Solo aplica en modo own.
   const tokenLast4 =
-    id === "wasi"
+    isWasiChannel
       ? connection.credentials?.wasiTokenLast4
       : id === "instagram"
         ? connection.credentials?.instagramTokenLast4
@@ -656,13 +681,15 @@ function ChannelRow({
         <div className="flex items-center gap-3">
           <ChannelLogo channelId={id} size={36} />
           <div>
-            <p className="text-[14px] font-bold text-[var(--pa-ink)]">{meta.name}</p>
+            <p className="text-[14px] font-bold text-[var(--pa-ink)]">{displayName}</p>
             {meta.subtitle ? (
               <p className="text-[12px] text-[var(--pa-muted)]">{meta.subtitle}</p>
             ) : null}
-            <p className="mt-0.5 text-[12px] text-[var(--pa-muted)]">
-              {connection.accountName}
-            </p>
+            {isWasiSecundario ? null : (
+              <p className="mt-0.5 text-[12px] text-[var(--pa-muted)]">
+                {connection.accountName}
+              </p>
+            )}
             {showTokenBadge ? (
               <p className="mt-0.5 text-[11px] text-[var(--pa-muted)]">
                 Token: <span className="font-mono">····{tokenLast4}</span>
@@ -706,7 +733,7 @@ function ChannelRow({
               checked={connection.status === "connected"}
               onChange={handleToggle}
               disabled={patchMutation.isPending}
-              label={`${connection.status === "connected" ? "Desconectar" : "Conectar"} ${meta.name}`}
+              label={`${connection.status === "connected" ? "Desconectar" : "Conectar"} ${displayName}`}
             />
           ) : null}
         </div>
@@ -819,8 +846,26 @@ function ChannelRow({
 
       {expanded && canConfigure ? (
         <div className="mt-4 space-y-3 border-t border-[var(--pa-border)] pt-4">
-          {id === "wasi" && mode === "own" ? (
+          {isWasiChannel && mode === "own" ? (
             <div className="space-y-1.5">
+              {isWasiSecundario ? (
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-semibold text-[var(--pa-muted)]">
+                    Nombre de la empresa
+                  </span>
+                  <input
+                    placeholder="Ej: Comercial Inmobiliaria"
+                    value={empresaLabel}
+                    onChange={(e) => setEmpresaLabel(e.target.value)}
+                    name="wasi-secundario-empresa"
+                    autoComplete="off"
+                    className="w-full rounded-lg border border-[var(--pa-border)] px-2 py-1.5 text-[13px]"
+                  />
+                  <span className="mt-1 block text-[11px] text-[var(--pa-muted)]">
+                    Así se va a distinguir esta cuenta de tu WASI principal.
+                  </span>
+                </label>
+              ) : null}
               <div className="grid gap-2 sm:grid-cols-3">
                 <label className="block">
                   <span className="mb-1 block text-[11px] font-semibold text-[var(--pa-muted)]">
