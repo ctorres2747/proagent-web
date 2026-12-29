@@ -1,3 +1,9 @@
+import {
+  DISPOSICIONES,
+  ORIENTACIONES,
+  type Disposicion,
+  type Orientacion,
+} from "@/services/interfaces/properties";
 import type {
   CicloVida,
   Intent,
@@ -64,6 +70,11 @@ interface RawProperty {
   nombre_conjunto?: string | null;
   administracion?: number | string | null;
   anio_construccion?: number | string | null;
+  disposicion?: string | null;
+  orientacion?: string | null;
+  area_balcon?: number | string | null;
+  apartamentos_por_piso?: number | string | null;
+  pisos_edificio?: number | string | null;
   condicion?: string | null;
   feature_ids?: number[] | null;
   features?: string[] | null;
@@ -183,6 +194,15 @@ function mapProperty(raw: RawProperty): Property {
     nombreConjunto: raw.nombre_conjunto ?? null,
     administracion: num(raw.administracion),
     anioConstruccion: num(raw.anio_construccion),
+    disposicion: DISPOSICIONES.some((d) => d.value === raw.disposicion)
+      ? (raw.disposicion as Disposicion)
+      : null,
+    orientacion: ORIENTACIONES.some((o) => o.value === raw.orientacion)
+      ? (raw.orientacion as Orientacion)
+      : null,
+    areaBalcon: num(raw.area_balcon),
+    apartamentosPorPiso: num(raw.apartamentos_por_piso),
+    pisosEdificio: num(raw.pisos_edificio),
     condicion:
       raw.condicion === "Nuevo" ||
       raw.condicion === "Usado" ||
@@ -298,6 +318,13 @@ function toWriteBody(
   if (data.anioConstruccion !== undefined) {
     body.anio_construccion = data.anioConstruccion;
   }
+  if (data.disposicion !== undefined) body.disposicion = data.disposicion;
+  if (data.orientacion !== undefined) body.orientacion = data.orientacion;
+  if (data.areaBalcon !== undefined) body.area_balcon = data.areaBalcon;
+  if (data.apartamentosPorPiso !== undefined) {
+    body.apartamentos_por_piso = data.apartamentosPorPiso;
+  }
+  if (data.pisosEdificio !== undefined) body.pisos_edificio = data.pisosEdificio;
   if (data.condicion !== undefined) body.condicion = data.condicion;
   if (data.featureIds !== undefined) body.feature_ids = data.featureIds;
   if (data.telefonoContacto !== undefined) {
