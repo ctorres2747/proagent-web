@@ -23,6 +23,7 @@ import type {
   Intent,
   Property,
 } from "@/services/interfaces/properties";
+import { DISPOSICIONES, ORIENTACIONES } from "@/services/interfaces/properties";
 import { applyIntentToTitle } from "@/lib/intent";
 import { matchesWasiOption, optionInList } from "@/lib/wasiLocation";
 import {
@@ -178,6 +179,11 @@ type ContentFormSnapshot = {
   nombreConjunto: string;
   administracion: string;
   anioConstruccion: string;
+  disposicion: string;
+  orientacion: string;
+  areaBalcon: string;
+  apartamentosPorPiso: string;
+  pisosEdificio: string;
   direccion: string;
   codigoPostal: string;
   featureIds: number[];
@@ -218,6 +224,11 @@ function emptyContentForm(): ContentFormSnapshot {
     nombreConjunto: "",
     administracion: "",
     anioConstruccion: "",
+    disposicion: "",
+    orientacion: "",
+    areaBalcon: "",
+    apartamentosPorPiso: "",
+    pisosEdificio: "",
     direccion: "",
     codigoPostal: "",
     featureIds: [],
@@ -264,6 +275,12 @@ function snapshotFromProperty(property: Property): ContentFormSnapshot {
       property.administracion != null ? String(property.administracion) : "",
     anioConstruccion:
       property.anioConstruccion != null ? String(property.anioConstruccion) : "",
+    disposicion: property.disposicion ?? "",
+    orientacion: property.orientacion ?? "",
+    areaBalcon: property.areaBalcon != null ? String(property.areaBalcon) : "",
+    apartamentosPorPiso:
+      property.apartamentosPorPiso != null ? String(property.apartamentosPorPiso) : "",
+    pisosEdificio: property.pisosEdificio != null ? String(property.pisosEdificio) : "",
     direccion: property.direccion ?? "",
     codigoPostal: property.codigoPostal ?? "",
     featureIds: [...(property.featureIds ?? [])],
@@ -288,6 +305,22 @@ function parsePrecioInput(v: string): number | null {
   if (!t) return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
+}
+
+/** Número con decimales (superficie de balcón): acepta coma o punto decimal. */
+function parseDecimalInput(v: string): number | null {
+  const t = v.trim().replace(",", ".");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Regla de WASI: "La cantidad de pisos debe ser mayor o igual al nivel". */
+function pisosEdificioError(piso: string, pisosEdificio: string): string | null {
+  const p = parseIntInput(piso);
+  const total = parseIntInput(pisosEdificio);
+  if (p == null || total == null || total >= p) return null;
+  return `La cantidad de pisos del edificio (${total}) debe ser mayor o igual al piso del inmueble (${p}).`;
 }
 
 function parseIntInput(v: string): number | null {
@@ -330,6 +363,11 @@ function contentFormsEqual(a: ContentFormSnapshot, b: ContentFormSnapshot): bool
     a.nombreConjunto === b.nombreConjunto &&
     a.administracion === b.administracion &&
     a.anioConstruccion === b.anioConstruccion &&
+    a.disposicion === b.disposicion &&
+    a.orientacion === b.orientacion &&
+    a.areaBalcon === b.areaBalcon &&
+    a.apartamentosPorPiso === b.apartamentosPorPiso &&
+    a.pisosEdificio === b.pisosEdificio &&
     a.direccion === b.direccion &&
     a.codigoPostal === b.codigoPostal &&
     featureIdsEqual(a.featureIds, b.featureIds) &&
@@ -764,6 +802,11 @@ export default function PublishWizardPage() {
       setActionError(wasiTitleError);
       return;
     }
+    const pisosError = pisosEdificioError(contentForm.piso, contentForm.pisosEdificio);
+    if (pisosError) {
+      setActionError(pisosError);
+      return;
+    }
     setActionBusy(true);
     setActionError(null);
     try {
@@ -794,6 +837,13 @@ export default function PublishWizardPage() {
           nombreConjunto: contentForm.nombreConjunto || null,
           administracion: parsePrecioInput(contentForm.administracion),
           anioConstruccion: parseIntInput(contentForm.anioConstruccion),
+          disposicion:
+            DISPOSICIONES.find((d) => d.value === contentForm.disposicion)?.value ?? null,
+          orientacion:
+            ORIENTACIONES.find((o) => o.value === contentForm.orientacion)?.value ?? null,
+          areaBalcon: parseDecimalInput(contentForm.areaBalcon),
+          apartamentosPorPiso: parseIntInput(contentForm.apartamentosPorPiso),
+          pisosEdificio: parseIntInput(contentForm.pisosEdificio),
           direccion: contentForm.direccion || null,
           codigoPostal: contentForm.codigoPostal || null,
           featureIds: contentForm.featureIds,
@@ -2275,6 +2325,60 @@ function ContentStep({
               onChange={(v) => onPatch({ anioConstruccion: v })}
               missing={fieldMissing("buildingYear")}
             />
+            {/* "Información extra" de WASI (2026-12-29). */}
+            <div>
+              <div className="mb-1.5 text-xs font-bold text-[var(--pa-muted)]">Disposición</div>
+              <select
+                className={input}
+                value={form.disposicion}
+                onChange={(e) => onPatch({ disposicion: e.target.value })}
+              >
+                <option value="">Seleccionar…</option>
+                {DISPOSICIONES.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <div className="mb-1.5 text-xs font-bold text-[var(--pa-muted)]">Orientación</div>
+              <select
+                className={input}
+                value={form.orientacion}
+                onChange={(e) => onPatch({ orientacion: e.target.value })}
+              >
+                <option value="">Seleccionar…</option>
+                {ORIENTACIONES.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <ControlledField
+              label="Superficie de balcón (m²)"
+              value={form.areaBalcon}
+              onChange={(v) => onPatch({ areaBalcon: v })}
+            />
+            <ControlledField
+              label="Apartamentos por piso"
+              value={form.apartamentosPorPiso}
+              onChange={(v) => onPatch({ apartamentosPorPiso: v })}
+            />
+            <div>
+              <ControlledField
+                label="Pisos del edificio"
+                value={form.pisosEdificio}
+                onChange={(v) => onPatch({ pisosEdificio: v })}
+                missing={Boolean(pisosEdificioError(form.piso, form.pisosEdificio))}
+              />
+              {pisosEdificioError(form.piso, form.pisosEdificio) ? (
+                <p className="mt-1 text-[11px] text-[var(--pa-danger)]">
+                  Debe ser mayor o igual al piso del inmueble.
+                </p>
+              ) : null}
+            </div>
             <div className="col-span-2">
               <div className={label}>Estado</div>
               <div className="flex flex-wrap gap-1.5">

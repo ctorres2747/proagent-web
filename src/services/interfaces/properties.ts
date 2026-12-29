@@ -5,6 +5,23 @@ export type Condition = "Nuevo" | "Usado" | "Proyecto" | "En construcción";
 /** Inventario: activa / inactiva / papelera. Distinto de completitud. */
 export type CicloVida = "activa" | "inactiva" | "eliminada";
 
+/** "Información extra" de WASI (2026-12-29): el backend traduce a los códigos de la API. */
+export const DISPOSICIONES = [
+  { value: "frente", label: "Frente" },
+  { value: "contrafrente", label: "Contrafrente" },
+  { value: "interno", label: "Interno" },
+  { value: "lateral", label: "Lateral" },
+] as const;
+export type Disposicion = (typeof DISPOSICIONES)[number]["value"];
+
+export const ORIENTACIONES = [
+  { value: "norte", label: "Norte" },
+  { value: "sur", label: "Sur" },
+  { value: "este", label: "Este" },
+  { value: "oeste", label: "Oeste" },
+] as const;
+export type Orientacion = (typeof ORIENTACIONES)[number]["value"];
+
 export interface PropertyChannel {
   id: ChannelId;
   status: ChannelStatus;
@@ -101,6 +118,14 @@ export interface Property {
   nombreConjunto: string | null;
   administracion: number | null;
   anioConstruccion: number | null;
+  /** "Información extra" de WASI. Opción en español (ver DISPOSICIONES / ORIENTACIONES). */
+  disposicion: Disposicion | null;
+  orientacion: Orientacion | null;
+  /** Superficie de balcón en m². */
+  areaBalcon: number | null;
+  apartamentosPorPiso: number | null;
+  /** Debe ser >= piso (regla de WASI). */
+  pisosEdificio: number | null;
   condicion: Condition | null;
   /** WASI feature IDs (`fichas.features_ids`). */
   featureIds: number[];
@@ -202,6 +227,11 @@ export interface PropertiesService {
         | "nombreConjunto"
         | "administracion"
         | "anioConstruccion"
+        | "disposicion"
+        | "orientacion"
+        | "areaBalcon"
+        | "apartamentosPorPiso"
+        | "pisosEdificio"
         | "condicion"
         | "featureIds"
         | "telefonoContacto"
@@ -249,6 +279,11 @@ export interface PropertiesService {
         | "nombreConjunto"
         | "administracion"
         | "anioConstruccion"
+        | "disposicion"
+        | "orientacion"
+        | "areaBalcon"
+        | "apartamentosPorPiso"
+        | "pisosEdificio"
         | "condicion"
         | "featureIds"
         | "telefonoContacto"
