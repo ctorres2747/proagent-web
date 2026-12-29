@@ -2325,7 +2325,29 @@ function ContentStep({
               onChange={(v) => onPatch({ anioConstruccion: v })}
               missing={fieldMissing("buildingYear")}
             />
-            {/* "Información extra" de WASI (2026-12-29). */}
+            <div className="col-span-2">
+              <div className={label}>Estado</div>
+              <div className="flex flex-wrap gap-1.5">
+                {CONDITIONS.map((c) => (
+                  <Chip
+                    key={c}
+                    active={c === form.condicion}
+                    onClick={() => onPatch({ condicion: c })}
+                  >
+                    {c}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* "Información extra" de WASI (2026-12-29): opcional, se envía a WASI al publicar. */}
+        <Card title="Información extra">
+          <p className="-mt-2 mb-3.5 text-[12px] text-[var(--pa-muted)]">
+            Opcional. Se envía a WASI al publicar.
+          </p>
+          <div className="grid grid-cols-2 gap-3.5 @xl:grid-cols-3 @3xl:grid-cols-4">
             <div>
               <div className="mb-1.5 text-xs font-bold text-[var(--pa-muted)]">Disposición</div>
               <select
@@ -2378,20 +2400,6 @@ function ContentStep({
                   Debe ser mayor o igual al piso del inmueble.
                 </p>
               ) : null}
-            </div>
-            <div className="col-span-2">
-              <div className={label}>Estado</div>
-              <div className="flex flex-wrap gap-1.5">
-                {CONDITIONS.map((c) => (
-                  <Chip
-                    key={c}
-                    active={c === form.condicion}
-                    onClick={() => onPatch({ condicion: c })}
-                  >
-                    {c}
-                  </Chip>
-                ))}
-              </div>
             </div>
           </div>
         </Card>
